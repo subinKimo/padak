@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>파닥파닥 혼자 하기</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>파닥파닥 혼자 하기</title><meta name="claude:search" content="뚱뚱한 새가 되어 구불구불한 동굴을 2분 동안 날아가는 레이스 게임. 누르면 올라가고 떼면 내려간다. 컴퓨터 새들과 겨루고 보석으로 아이템을 쓴다. 손그림 느낌의 그림.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#a9d8ee"><link rel="icon" href="data:,">
 <style>
 /* 내려받지 않는다. 컴퓨터에 이미 있는 둥근 글꼴을 이름만 불러 쓴다 */
@@ -1775,10 +1775,10 @@ function tick(dt){const a=race,r=a.r,t=(clock()-a.at)/1000,me0=a.o.get(me.id);
  const c=Math.ceil(-t);if(c<a.cnt&&c<=3){a.cnt=c;if(c>0)SND.count(c);else if(c===0&&t<.6)SND.go()}
  if(!a.ten&&t>RACE-10&&t<RACE){a.ten=true;SND.last10()}
  /* 화면이 멈췄다 와도 밀린 걸음을 모두 난다 */const to=Math.floor(Math.min(t,RACE)*60);
- while(a.n<to){a.n++;const was=r.up,up=a.hand?a.hand.step():rising();r.step(up,a.hand?a.n%500>200:dashing(),a.n/60);
+ while(a.n<to){a.n++;a.x0=r.x;a.y0=r.y;const was=r.up,up=a.hand?a.hand.step():rising();r.step(up,a.hand?a.n%500>200:dashing(),a.n/60);
   if(up!==was&&r.ghost<=0){const n=now1();if(up){a.tap=n-a.t0.press<.3?.5:1;a.t0.press=n;TAP.press(r.l)}else{a.t0.let=n;TAP.let(r.l)}}events()}for(const w of a.warn)if(w.q&&w.q.got)w.done=true;
  if(a.hand&&t>0&&a.n%200<2&&!r.zap){const i=r.slot.findIndex((k,i)=>r.can(i));if(i>=0)item(i)}
- Object.assign(me0,{x:r.x,y:r.y,vy:r.vy,v:r.v,hp:r.hp,st:r.st,gd:r.gd});a.lag=r.hp>a.lag?r.hp:a.lag+(r.hp-a.lag)*Math.min(1,dt*(a.lag-r.hp>2?5:12));
+ /* 걸음과 걸음 사이를 이어 그린다. 화면 한 장에 0걸음이나 2걸음이 되어도 튀지 않게 */{const k=cl(Math.min(t,RACE)*60-a.n,0,1);a.vx=a.x0===undefined?r.x:a.x0+(r.x-a.x0)*k;a.vy=a.y0===undefined?r.y:a.y0+(r.y-a.y0)*k}Object.assign(me0,{x:a.vx,y:a.vy,vy:r.vy,v:r.v,hp:r.hp,st:r.st,gd:r.gd});a.lag=r.hp>a.lag?r.hp:a.lag+(r.hp-a.lag)*Math.min(1,dt*(a.lag-r.hp>2?5:12));
  for(const o of a.o.values())if(o!==me0){o.tx+=o.v*dt;o.x+=o.v*dt;const k=1-Math.pow(.0008,dt);o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*(1-Math.pow(.00002,dt))}
  if(t>0&&t<RACE&&performance.now()-a.say>=100)post();
  if(t>=RACE&&!a.end){a.end=true;gust(false);send({a:'end',x:Math.round(r.x),gd:Math.round(r.gd)});SND.go()}
@@ -1802,7 +1802,7 @@ const at0=(x,y)=>btn.find(b=>x>b.x-2&&x<b.x+b.w+2&&y>b.y-3&&y<b.y+b.h+3);
 /* sp = 얼마나 빨라진 느낌인지(0~1), blow = 바람 줄의 세기. 빨라지는 구간은 1.6초 전부터 바람이 먼저 분다. 움직임을 줄여 달라는 기기에서는 새를 앞으로 내밀지 않는다 */
 const gentle=matchMedia('(prefers-reduced-motion:reduce)').matches,TINT=['#86c5ca','#dcb0a8','#a3b4d4','#afc596'],GL=[150,260,400];
 function rush(a,n,dt,t){const r=a.r,m=a.c.m,go=r.ghost>0||r.slow>0||r.zap>0||t<0||a.end?0:r.boost>0||r.fast>0?1:Math.max((a.hand?a.n%500>200:dashing())?.6:0,.8*rushAt(r.t,m)),pre=RUSH[m].some(([b])=>t>b-1.6&&t<b+.5)?.45:0;if(go>.1&&a.go<=.1)a.kick=n;a.go=go;
- a.sp+=(go-a.sp)*Math.min(1,dt*(go>a.sp?9:5));a.blow+=(Math.max(go,pre)-a.blow)*Math.min(1,dt*6);a.wind+=dt*(1500+1500*a.sp);return gentle?0:Math.max(0,Math.min(110*a.sp,VW-MEX-R-1.5*r.v))}
+ a.sp+=(go-a.sp)*Math.min(1,dt*(go>a.sp?9:5));a.blow+=(Math.max(go,pre)-a.blow)*Math.min(1,dt*6);a.wind+=dt*(1500+1500*a.sp);if(gentle)return 0;/* 앞으로 내미는 자리는 용수철처럼. 갑자기 밀리거나 부딪힐 때 튀지 않게 */const to=Math.max(0,Math.min(110*go,VW-MEX-R-1.5*r.v));for(let q=Math.min(dt,.1);q>0;q-=.008){const h=Math.min(q,.008);a.ov=(a.ov||0)+((to-(a.off||0))*36-12*(a.ov||0))*h;a.off=(a.off||0)+a.ov*h}return a.off}
 /* 하얀 바람 줄. 배경이 옅어서 맵 색으로 얇게 받쳐 준다. 옆으로만 흐르고 장애물과 새 뒤에 있다 */
 const breeze=(m,i)=>once('w'+[m,i],()=>onto(canvas((GL[i]+40)*PX,36*PX),LINE,()=>at(20*PX,18*PX,0,PX,PX,()=>{L(`M0 0H${GL[i]}`,null,{c:TINT[m],w:2.6});L(`M0 0H${GL[i]}`,null,{c:'#fff',w:1.3})})));
 function gusts(a){const k=a.blow;if(k<.04)return;const w=vw+900,N=Math.round(20*k);g.setTransform(1,0,0,1,0,0);for(let i=0;i<N;i++){const x=w-((a.wind*(.75+.25*hash(i,5))+(hash(i,6)+1)*w)%w)-100-GL[i%3];g.globalAlpha=Math.min(1,k*1.5)*.85;g.drawImage(breeze(a.c.m,i%3),(x-20)*PX,((i*.618%1)*860+OY+2)*PX)}g.globalAlpha=1}
@@ -1831,7 +1831,7 @@ function label(o,mine){const x=(o.x-race.cam.x)*S,y=(o.y+OY)*S,gh=o.st&ST.ghost,
  /* 이름표는 겹치면 숨긴다. 내 것이 먼저 */if(mine||!LAB.some(p=>q[0]<p[0]+p[2]&&p[0]<q[0]+q[2]&&q[1]<p[1]+p[3]&&p[1]<q[1]+q[3])){LAB.push(q);g.drawImage(p,(x-w/2)*D,Y*D)}
  const k=cl(o.hp/o.full,0,1);/* 남의 피는 닳았을 때만 작게 */if(gh||!mine&&k>.7)return;const bw=(mine?64:40)*S*D,bh=Math.max(4,(mine?8:6)*S)*D,X=x*D-bw/2,B=(y+50*S)*D,e=1.6*D;g.fillStyle=INK;g.beginPath();g.roundRect(X-e,B-e,bw+e*2,bh+e*2,bh*.6);g.fill();g.fillStyle='#fff';g.fillRect(X,B,bw,bh);if(mine){g.fillStyle='#f5b3a6';g.fillRect(X,B,bw*cl(race.lag/o.full,0,1),bh)}g.fillStyle=k>.35?'#3fae62':RED;g.fillRect(X,B,bw*k,bh)}
 let cutK='',cutT=null,cutB=null;
-function draw(dt){const a=race,r=a.r,n=now1(),t=(clock()-a.at)/1000,m=MAPS[a.c.m],cam=a.cam;cam.x=Math.round((r.x-MX-rush(a,n,dt,t))*PX)/PX;const cx=cam.x,x1=cx+vw,c=a.c.upto(x1+1200);BF=Math.floor(n*6)%3;LW=LINE;
+function draw(dt){const a=race,r=a.r,n=now1(),t=(clock()-a.at)/1000,m=MAPS[a.c.m],cam=a.cam;cam.x=Math.round(((a.vx??r.x)-MX-rush(a,n,dt,t))*PX)/PX;const cx=cam.x,x1=cx+vw,c=a.c.upto(x1+1200);BF=Math.floor(n*6)%3;LW=LINE;
  g.setTransform(1,0,0,1,0,0);if(OY>0){const h=Math.ceil(OY*PX)+2;g.fillStyle=TOPC[m.id];g.fillRect(0,0,cv.width,h);g.fillStyle=LOWC[m.id];g.fillRect(0,cv.height-h,cv.width,h);g.save();g.beginPath();g.rect(0,OY*PX,cv.width,900*PX);g.clip()}
  g.setTransform(PX,0,0,PX,0,OY*PX);m.back(cx,vw,900);const world=()=>g.setTransform(PX,0,0,PX,-cx*PX,Math.round(OY*PX));
  const on=[...a.o.values()].filter(o=>o.x>cx-160&&o.x<x1+160);gusts(a);bubbles(on.filter(o=>o.x>cx&&o.x<x1));world();
