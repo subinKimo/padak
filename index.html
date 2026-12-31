@@ -100,6 +100,7 @@ input{background:#fff;border:3px solid var(--ink);border-radius:11px 15px 10px 1
 #tips{display:flex;gap:7px;flex:none}#tips div{position:relative;width:120px;height:66px;box-sizing:border-box;border:3px solid var(--ink);border-radius:11px 9px 12px 8px;background:#fffaf0;display:grid;justify-items:center;align-content:center;padding:2px 3px}#tips b{position:absolute;left:7px;top:3px;font-size:15px}#tips canvas{width:36px;height:32px}#tips span{font-size:12px;line-height:14px;white-space:nowrap;letter-spacing:-.03em}
 @media (max-width:1400px){#tips div{width:62px}#tips span{display:none}#tips canvas{width:40px;height:36px}}
 @media (max-width:1100px),(max-height:480px){#tips{display:none}}
+/* 맵 아홉 칸 */.map span{white-space:nowrap;letter-spacing:-.04em}@media (min-width:1101px) and (min-height:481px){#maps{gap:7px}.map{width:82px}#row .map span{font-size:11.5px;padding:0 5px 0 4px;letter-spacing:-.03em}#row{gap:14px}#tips div{width:112px}}@media (min-width:1101px) and (max-width:1430px) and (min-height:481px){#tips div{width:62px}#tips span{display:none}#tips canvas{width:40px;height:36px}}
 #enter,#code,#solo,#invite{display:none!important}</style></head><body>
 <canvas id="c" aria-label="파닥파닥"></canvas><canvas id="h" aria-hidden="true"></canvas>
 <div id="ui">
@@ -577,7 +578,190 @@ const shop={id:'fruit',name:'과일가게',colors:FR,
   {id:'cans',at:'floor',flat:1,over:1,box:[[-24,-58,24,-58,12],[-24,-18,24,-18,12],[-24,-38,24,-38,12],[-14,-130,28,-130,10],[-14,-92,28,-92,10],[-14,-111,28,-111,10]],draw(){can(-50,-74,100,76,FR.olive);L('M-34 -144L-50 -166L20 -146Z',FR.tin);can(-38,-146,90,72,FR.wood)}},
   {id:'box',at:'ceil',flat:1,box:[[-46,46,46,46,10],[-46,70,46,70,12],[-46,94,46,94,10]],draw(){L('M-40 -60V34M40 -60V34');for(const x of[-38,0,38])L(`M${x-11} 100L${x} 142L${x+11} 100Z`,FR.tin);crate(-62,62,32,78)}},
   {id:'melon',at:'air',over:1,box:[[-12,0,12,0,46]],draw(){O(0,0,68,FR.olive,{ry:60});for(const x of[-40,40])F(`M${x-9} -44C${x-15} -14 ${x-15} 14 ${x-9} 44L${x+8} 44C${x+14} 14 ${x+14} -14 ${x+8} -44Z`,'#66744c');L('M0 -60C-4 -74 8 -80 16 -74');lidEye(-14,-10,13,FR.wood,-4);lidEye(18,-10,13,FR.wood,-4);L('M-8 18H14')}}]};
-return[sea,alley,snow,shop]})();
+/* ================= 떡집 ================= */
+/* 바닥: 눌린 찹쌀떡과 시루. 천장: 축 늘어진 가래떡. 벽이 다 둥글고 말랑해 보이게, 이웃 사이가 쏙 들어간다 */
+const RC={sky:'#f5f1f8',far:'#ebe4f1',near:'#e2d9ea',pink:'#dba09c',cream:'#f2e6d2',ssuk:'#9aab84',deep:'#c4857f',white:'#fbf8f1',shine:'#e3dbd0',rose:'#e2aaa5',clay:'#8f6f62',bean:'#6d4a48',line:INK}; /* 부딪히는 색: 분홍 떡, 하얀 떡, 쑥떡, 질그릇 */
+const kindR=c=>[0,1,2,3,0,2,1][turn(c.k,7)]; /* 분홍 찹쌀떡, 시루, 쑥떡, 하얀 찹쌀떡 */
+/* 윗면은 납작하고 양 끝만 둥글게 떨어진다 */
+const squish=(c,n,e,f)=>{const o=[];for(let i=0;i<=16;i++){const u=.5-Math.cos(i/16*Math.PI)/2;o.push([mix(c.a,c.b,u),f(u)+c.s*n*Math.pow(Math.abs(2*u-1),e)])}return o};
+const rcB=p=>cells(p,236,211,1,c=>{const pot=kindR(c)===1;return pot?squish(c,30,7,()=>c.y):squish(c,58,4.5,u=>c.at(u))});
+const rcT=p=>meet(cells(p,250,223,-1,c=>squish(c,66+c.h(1)*22,2.3,u=>c.at(u))));
+const RCAKE=[RC.pink,0,RC.ssuk,RC.cream];
+function rcRock(t,b){tidy();
+ /* 천장: 가래떡 두 줄이 늘어져 있다. 뒤쪽 줄은 선 없이 */
+ const T=rcT(t);solid(T,RC.deep);
+ for(const c of T){const up=(v,q)=>q.map(p=>[p[0],p[1]-v]),band=(v,w)=>line(up(v,c.p))+'L'+up(v+w,c.p).reverse().map(q=>R(q[0])+' '+R(q[1])).join('L')+'Z';
+  F(band(150,58),RC.pink);F(band(272,58),RC.pink);L(line(c.p))}
+ for(const c of T){const n=c.p.length,mid=c.p.slice(1,n-1).map((q,i)=>{const[x0,y0]=c.p[i],[x1,y1]=c.p[i+2],l=Math.hypot(x1-x0,y1-y0);return[q[0]+(y1-y0)/l*41,q[1]-(x1-x0)/l*41]}).filter(q=>q[0]>c.a+27&&q[0]<c.b-27);if(mid.length<3)continue;tube(line(mid),80,[RC.white,RC.ssuk,RC.white,RC.rose][turn(c.k,4)]);
+  /* 위쪽에 번들거리는 줄 */const q=mid.slice(R(n*.2),R(n*.55)).map(q=>[q[0],q[1]-15]);if(q.length>1)L(line(q),null,{w:.8,c:turn(c.k,4)&1?'rgba(255,255,255,.75)':RC.shine})}
+ const B=rcB(b);
+ for(const c of B){const k=kindR(c),{a,b:e,m}=c,p=c.p,y0=p[0][1],y1=p[p.length-1][1],y=Math.max(y0,y1);
+  /* 아래로 겹겹이 눌린 떡: 옅은 줄만 */
+  F(`M${a} ${R(y0)}V1400H${e}V${R(y1)}Z`,k===1?RC.clay:RC.deep);
+  if(k!==1)for(let i=0;i<5;i++){const Y=R(y+84+i*112);if(Y>920)break;F(`M${a+4} ${Y+38}C${a+4} ${Y+4} ${a+22} ${Y} ${a+44} ${Y}H${e-44}C${e-22} ${Y} ${e-4} ${Y+4} ${e-4} ${Y+38}V${Y+58}C${e-4} ${Y+88} ${e-22} ${Y+94} ${e-44} ${Y+94}H${a+44}C${a+22} ${Y+94} ${a+4} ${Y+88} ${a+4} ${Y+58}Z`,RC.pink)}
+  L(`M${a} ${R(y0)}V1400M${e} ${R(y1)}V1400`);
+  if(k===1){/* 시루: 김 오른 시루떡, 테두리, 구멍 난 몸통 */const Y=c.y;
+   L(line(p)+`V${Y+66}H${a}Z`,RC.cream);clip(line(p)+`V${Y+66}H${a}Z`,()=>F(`M${a-9} ${Y+36}H${e+9}V${Y+62}H${a-9}Z`,RC.bean));L(line(p)+`V${Y+66}H${a}Z`);
+   L(`M${a+4} ${Y+62}H${e-4}V${Y+104}H${a+4}Z`,RC.clay);for(const u of[.3,.5,.7])O(R(mix(a,e,u)),Y+158,13,RC.bean,{ns:1});L(`M${a+34} ${Y+212}C${m-40} ${Y+226} ${m+40} ${Y+226} ${e-34} ${Y+212}`)}
+  else{const h=132,sl=(y1-y0)/c.w,d=line(p)+`V${R(y1+h-64)}C${e} ${R(y1+h-22)} ${e-28} ${R(y1+h-28*sl)} ${e-66} ${R(y1+h-66*sl)}L${a+66} ${R(y0+h+66*sl)}C${a+28} ${R(y0+h+28*sl)} ${a} ${R(y0+h-22)} ${a} ${R(y0+h-64)}Z`;
+   L(d,RCAKE[k]);const x=v=>R(mix(a,e,v)),yy=(v,q)=>R(c.at(v)+q);
+   if(k===2)for(const[u,q]of[[.3,52],[.52,38],[.68,66],[.44,84]])O(x(u),yy(u,q),6,RC.bean,{ns:1});
+   else L(`M${x(.18)} ${yy(.18,62)}C${x(.17)} ${yy(.2,40)} ${x(.22)} ${yy(.25,30)} ${x(.32)} ${yy(.3,27)}`);
+   if(k!==2&&c.h(4)>.45){/* 잠든 얼굴 */const X=x(.56),Y=yy(.56,66);L(`M${X-36} ${Y}q11 9 22 0M${X+14} ${Y}q11 9 22 0`);O(X,Y+14,5,INK,{ns:1,ry:4})}}}}
+/* 반달 송편 하나 */
+const songpyeon=(x,y,r,c)=>at(x,y,r,1,1,()=>{L('M-44 16C-50 -20 -22 -42 4 -40C34 -38 50 -12 44 16C20 26 -22 26 -44 16Z',c);L('M-30 0C-24 -8 -18 -8 -14 -3M-6 -8C0 -14 6 -13 10 -7M18 -4C23 -9 28 -7 31 0')});
+const rice={id:'rice',name:'떡집',colors:RC,
+ back:scenery(RC.sky,[
+  /* 멀리: 천이 드리운 선반과 둥근 떡 쟁반 */
+  {k:.1,W:2000,draw(put){put(0,300,()=>F('M-10 0H2010V20H-10Z',RC.far));for(const x of[260,930,1600])put(x,300,()=>{F('M-130 0C-130 -76 -76 -96 0 -96C76 -96 130 -76 130 0Z',RC.far)});for(const x of[590,1270])put(x,300,()=>F('M-90 0V-58H90V0ZM-60 -58V-104H60V-58Z',RC.far))}},
+  /* 가까이: 커다란 항아리 */
+  {k:.26,W:1800,draw(put){for(const[x,k]of[[330,1],[640,.7],[1330,.9]])put(x,900,()=>{F('M-96 20C-190 -60 -190 -250 -112 -318H112C190 -250 190 -60 96 20Z',RC.near);F('M-128 -354H128V-326H-128Z',RC.near)},k)}}]),
+ shape:judge(rcT,rcB),rock:bake(rcRock),
+ things:[
+  {id:'mortar',at:'floor',flat:1,over:1,box:[[-38,-76,38,-76,20],[-20,-40,20,-40,18],[-30,-12,30,-12,12],[4,-108,8,-108,24]],draw(){/* 절구에 넘친 찰떡 */
+    L('M-50 3C-50 -20 -36 -26 -26 -34H26C36 -26 50 -20 50 3C20 9 -20 9 -50 3Z',RC.clay);L('M-66 -92C-64 -52 -44 -28 -24 -28H24C44 -28 64 -52 66 -92Z',RC.clay);
+    L('M-58 -86C-64 -110 -40 -112 -30 -116C-22 -146 34 -146 40 -116C58 -114 66 -98 56 -84C50 -74 44 -78 40 -84C30 -78 14 -78 4 -82C2 -60 -20 -58 -22 -80C-34 -78 -50 -74 -58 -86Z',RC.cream);lidEye(-10,-110,11,RC.cream,3);lidEye(20,-110,11,RC.cream,3)}},
+  {id:'songpyeon',at:'floor',flat:1,over:1,box:[[-56,-20,56,-20,18],[-16,-76,18,-76,19],[-10,-48,12,-48,18]],draw(){songpyeon(-38,-18,-.06,RC.ssuk);songpyeon(40,-18,.08,RC.pink);songpyeon(2,-68,-.05,RC.cream)}},
+  {id:'stretch',at:'ceil',box:[[0,-10,0,40,18],[0,92,0,92,38],[0,60,0,60,24]],draw(){/* 쭉 늘어난 찰떡 */
+    L('M-34 -80V-20C-28 0 -24 18 -28 42C-72 66 -58 138 0 138C58 138 72 66 28 42C24 18 28 0 34 -20V-80Z',RC.cream);lidEye(-17,88,12,RC.cream,-2);lidEye(17,88,12,RC.cream,-2);O(0,112,6,RC.bean,{ns:1,ry:5});L('M-6 6C-9 18 -9 24 -8 32')}},
+  {id:'mallet',at:'ceil',box:[[0,-6,0,62,8],[-46,98,46,98,27]],draw(){/* 매달린 떡메 */
+    tube('M0 -70V76',20,RC.clay);L('M-74 74C-78 90 -78 108 -74 126C-30 131 30 131 74 126C78 108 78 90 74 74C30 69 -30 69 -74 74Z',RC.clay);L('M-52 73C-56 90 -56 110 -52 127M52 73C56 90 56 110 52 127');}},
+  {id:'beancake',at:'air',over:1,box:[[-20,4,20,4,42]],draw(){/* 졸린 콩떡 */
+    L('M-72 12C-78 -28 -44 -54 0 -54C44 -54 78 -28 72 12C68 44 38 54 0 54C-38 54 -68 44 -72 12Z',RC.ssuk);for(const[x,y]of[[-44,-22],[-6,-40],[34,-34],[54,6],[-54,14],[30,38],[-24,40]])O(x,y,6,RC.bean,{ns:1});lidEye(-20,-4,14,RC.ssuk,-4);lidEye(18,-4,14,RC.ssuk,-4);L('M-8 21C-3 26 3 26 8 21')}}]};
+/* ================= 눈 오는 크리스마스 ================= */
+/* 바닥: 눈 덮인 지붕 마을(뾰족한 지붕과 넓적한 지붕). 천장: 톱니 같은 전나무 가지. 눈이 천천히 내린다 */
+const XM={sky:'#dce8e8',far:'#cfdfdf',near:'#c2d5d4',fir:'#668a72',fir2:'#4d6d5a',red:'#ad5a50',red2:'#8d463f',wood:'#a57e62',snow:'#fdfcf8',line:INK}; /* 부딪히는 색: 전나무, 벽돌 빨강, 통나무, 눈 */
+const kindX=c=>[0,1,2,1,1][turn(c.k,5)]; /* 빨간 뾰족지붕, 벽돌집, 통나무 뾰족지붕 */
+const xmB=p=>cells(p,250,307,1,c=>{const k=kindX(c),o=[];c.rough=k!==1;
+ if(k===1){for(let i=0;i<=14;i++){const u=.5-Math.cos(i/14*Math.PI)/2;o.push([mix(c.a,c.b,u),c.y+30*Math.pow(Math.abs(2*u-1),7)])}return o}
+ for(let i=0;i<=12;i++){const u=i/12,v=Math.abs(2*u-1);o.push([mix(c.a,c.b,u),c.at(u)+(Math.sqrt(v*v+.03)-.173)*104])}return o});
+const xmT=p=>meet(cells(p,232,331,-1,c=>{const o=[];for(let i=0;i<=12;i++){const u=i/12;o.push([mix(c.a,c.b,u),c.at(u)-54*Math.pow(Math.abs(2*u-1),1.7)-(i&1?25:0)])}return o}));
+/* 눈 이불: 아래가 몽글몽글 */
+function xmCap(c,h){const p=c.p,n=p.length-1,o=[];for(let i=24;i>=0;i--){const x=mix(p[0][0],p[n][0],i/24);o.push([x,yAt(p,x)+h+11*Math.sin(x/19)+7*Math.sin(x/41+1)])}return line(p)+'L'+line(o).slice(1)+'Z'}
+function xmRock(t,b){tidy();
+ const T=xmT(t),row=(c,v)=>c.p.map(q=>[q[0],q[1]-v]),over=v=>{const q=T.flatMap(c=>row(c,v));return q.length?line(q)+`V-600H${R(q[0][0])}Z`:'M0 0'};solid(T,XM.fir,LW*.6,LW*.5);
+ /* 가지 사이에 얹힌 눈. 위쪽 가지가 조금 덮는다 */
+ for(const c of T){const X=c.m+(c.h(2)-.5)*70,Y=R(yAt(c.p,X)-96),k=.75+c.h(3)*.3;if(c.h(4)>.2)at(X,Y,0,k,k,()=>F('M-78 0C-80 -22 -60 -34 -36 -32C-10 -46 30 -44 48 -32C70 -34 82 -16 76 0C60 24 44 4 24 16C4 28 -14 6 -34 16C-54 24 -70 20 -78 4Z',XM.snow))}
+ F(over(122),XM.fir2);F(over(250),XM.fir);
+ for(const c of T){L(line(row(c,122)));for(const u of[.3,.74]){const q=R(mix(c.a,c.b,u)),y=R(yAt(c.p,q));if(c.h(u*10)>.3)L(`M${q-10} ${y-62}l10 15l10 -15`)}
+  L(line(c.p))}
+ for(const c of xmB(b)){const k=kindX(c),{a,b:e,m}=c,p=c.p,y0=R(p[0][1]),y1=R(p[p.length-1][1]),col=k===2?XM.wood:XM.red;
+  L(`M${a} ${y0}V1400H${e}V${y1}Z`,k===0?XM.wood:k===1?XM.red:XM.red2);
+  if(k===1)F(`M${a+3} ${y0+6}V${y0-1}L${a+34} ${R(c.y)+16}H${e-34}L${e-3} ${y0-1}V${y0+6}Z`,XM.red);
+  if(k===1){/* 벽돌집: 처마 두 줄, 벽돌 몇 장, 창문 */const y=R(c.y);for(const[u,v,w]of[[.1,104,40],[.76,96,40],[.8,168,36],[.08,196,40]])L(`M${R(mix(a,e,u))} ${y+v}h${w}`);
+   L(`M${m-38} ${y+92}H${m+38}V${y+176}H${m-38}Z`,XM.wood);L(`M${m} ${y+92}V${y+176}M${m-38} ${y+134}H${m+38}`);L(`M${m-48} ${y+176}H${m+48}V${y+194}H${m-48}Z`,XM.snow)}
+  else{/* 지붕 경사, 동그란 창 */const top=yAt(p,m),d=c.p.map(q=>[q[0],q[1]+92]).reverse();L(line(p)+'L'+line(d).slice(1)+'Z',k===0?XM.red:XM.fir2);
+   const w=R(Math.max(top+150,(y0+y1)/2+60));O(m,w+44,33,k===0?XM.red2:XM.wood);L(`M${m-33} ${w+44}h66M${m} ${w+12}v64`)}
+  L(xmCap(c,k===1?40:36),XM.snow)}}
+const xmStripe=(d,w)=>{tube(d,w,XM.snow);const v=dots(d)[0].v[BF];g.save();g.lineCap='butt';g.lineWidth=w-LW*.2;g.strokeStyle=XM.red;for(let i=0;i<v.length-8;i+=14){g.beginPath();g.moveTo(v[i],v[i+1]);g.lineTo(v[Math.min(v.length-2,i+6)],v[Math.min(v.length-1,i+7)]);g.stroke()}g.restore()};
+const xmas={id:'xmas',name:'크리스마스',colors:XM,
+ back:(()=>{const far=scenery(XM.sky,[
+  /* 멀리: 달과 언덕 */
+  {k:.08,W:2300,draw(put){put(1180,250,()=>O(0,0,92,XM.far,{ns:1}));put(0,900,()=>F('M-10 40V-190C300 -330 620 -340 900 -220C1200 -110 1420 -190 1680 -280C1940 -360 2160 -280 2310 -190V40Z',XM.far))}},
+  /* 가까이: 전나무 숲 */
+  {k:.24,W:1900,draw(put){for(const[x,k]of[[180,.9],[470,1.15],[820,.75],[1180,1.05],[1500,.8],[1740,1]])put(x,900,()=>F('M-120 20L-52 -120H-92L-34 -230H-62L0 -350L62 -230H34L92 -120H52L120 20Z',XM.near),k)}}]);
+  /* 내리는 눈: 동그라미를 한 줄로 이어 한 번에 칠한다 */
+  return(camX,w,h)=>{far(camX,w,h);const z=h/900,H=960;g.beginPath();for(let i=0;i<44;i++){const s=.6+hash(i,5)*.3,r=(4+3*(hash(i,9)+1))*z,x=(((hash(i,3)*.5+.5)*(w/z+80)-camX*(.12+s*.2)+18*Math.sin(T*.7+i))%(w/z+80)+w/z+80)%(w/z+80)-40,y=((hash(i,7)*.5+.5)*H+T*34*s)%H-30;g.moveTo(x*z+r,y*z);g.arc(x*z,y*z,r,0,7)}g.fillStyle='#fff';g.fill()}})(),
+ shape:judge(xmT,xmB),rock:bake(xmRock),
+ things:[
+  {id:'tree',at:'floor',flat:1,over:1,box:[[-34,-46,34,-46,15],[-22,-84,22,-84,13],[0,-120,0,-140,9],[-14,-12,14,-12,12]],draw(){/* 졸린 작은 트리 */
+    L('M-24 -28H24L18 3H-18Z',XM.red);L('M-66 -26L-36 -72H-50L-24 -112H-34L0 -160L34 -112H24L50 -72H36L66 -26C44 -34 34 -22 20 -28C8 -34 -6 -20 -20 -28C-36 -34 -48 -22 -66 -26Z',XM.fir);F('M0 -154L22 -124C14 -114 8 -122 0 -114C-8 -122 -14 -112 -22 -124Z',XM.snow);lidEye(-14,-68,11,XM.fir,-3);lidEye(14,-68,11,XM.fir,-3);L('M-5 -46H7')}},
+  {id:'candy',at:'floor',flat:1,over:1,box:[[-34,-8,18,-104,12],[34,-8,-18,-104,12],[-44,-112,-22,-126,11],[44,-112,22,-126,11]],draw(){/* 엇갈려 꽂힌 지팡이 사탕 */
+    xmStripe('M-34 -10L16 -98C28 -122 46 -128 56 -106',24);xmStripe('M34 -10L-16 -98C-28 -122 -46 -128 -56 -106',24);L('M-74 3C-66 -24 -34 -22 -26 -18C-14 -36 16 -34 26 -18C40 -26 68 -20 74 3C40 10 -40 10 -74 3Z',XM.snow)}},
+  {id:'sock',at:'ceil',box:[[0,-6,0,24,6],[-6,48,18,48,17],[6,60,6,96,23],[-28,126,10,126,21]],draw(){/* 커다란 양말 */
+    L('M6 -70V34');L('M-20 58L-24 96C-54 98 -66 122 -52 144C-40 158 14 156 26 144C38 128 34 90 34 58Z',XM.red);F('M-54 122C-34 120 -26 136 -30 152C-48 150 -60 138 -54 122Z',XM.snow);L('M-20 58L-24 96C-54 98 -66 122 -52 144C-40 158 14 156 26 144C38 128 34 90 34 58Z');L('M-30 32C-10 26 26 26 44 32C48 42 48 54 44 62C26 68 -10 68 -30 62C-34 54 -34 42 -30 32Z',XM.snow);L('M8 104C14 112 14 120 8 128')}},
+  {id:'bauble',at:'ceil',box:[[0,-6,0,40,5],[-12,86,12,86,32],[0,124,0,156,8]],draw(){/* 길쭉한 방울 장식 */
+    L('M0 -70V40');L('M-14 34H14V54H-14Z',XM.wood);const d='M0 50C40 50 56 74 52 96C46 122 16 132 0 172C-16 132 -46 122 -52 96C-56 74 -40 50 0 50Z';F(d,XM.fir);clip(d,()=>F('M-70 76L-46 92L-23 76L0 92L23 76L46 92L70 76V104L46 120L23 104L0 120L-23 104L-46 120L-70 104Z',XM.snow));L(d)}},
+  {id:'bell',at:'air',over:1,box:[[-10,6,10,6,44]],draw(){/* 졸린 썰매 방울: 틈이 입이다 */
+    L('M0 -52C-20 -86 -56 -80 -48 -58C-42 -44 -16 -46 0 -52C20 -86 56 -80 48 -58C42 -44 16 -46 0 -52Z',XM.red);O(0,6,59,'#b9a184',{ry:55});L('M-50 13C-28 23 28 23 50 13');L('M0 22V44');O(-22,38,6,INK,{ns:1});O(22,38,6,INK,{ns:1});O(0,48,6,INK,{ns:1});lidEye(-20,-10,13,'#b9a184',4);lidEye(20,-10,13,'#b9a184',4)}}]};
+/* 선물 상자(나중에 보석이 나올 것). 먹는 것이라 까만 선 없이 하얀 두꺼운 테두리. xmas.gift.draw(열림, 몇 번째). (0,0)=한가운데, r=닿는 동그라미 */
+xmas.gift={r:46,draw(open,k){const body='M-38 -8H38V40H-38Z',lid=open?'M-52 -34L30 -62L38 -40L-44 -12Z':'M-46 -30H46V-6H-46Z',bow=open?'M-12 -50C-40 -58 -40 -84 -20 -76C-12 -72 -10 -60 -10 -52C-4 -66 8 -82 20 -72C30 -60 8 -54 -8 -50Z':'M0 -30C-30 -34 -34 -62 -14 -58C-4 -54 0 -42 0 -34C0 -42 4 -54 14 -58C34 -62 30 -34 0 -30Z',all=[body,lid,bow],
+  path=()=>{g.beginPath();for(const d of all){const v=dots(d)[0].v[BF];for(let i=0;i<v.length;i+=2)i?g.lineTo(v[i],v[i+1]):g.moveTo(v[i],v[i+1]);g.closePath()}};
+  at(0,6*Math.sin(T*3+(k||0)*1.7),0,1.1,1.1,()=>{g.lineJoin=g.lineCap='round';g.lineWidth=22;g.save();g.translate(3,5);path();g.strokeStyle='rgba(52,44,66,.55)';g.stroke();g.restore();path();g.strokeStyle='#fff';g.stroke();
+   F(body,'#fdb40a');if(open)F('M-34 -8H34V6H-34Z','#c98200');F('M-8 '+(open?6:-8)+'H8V40H-8Z','#1f7be8');F(lid,'#ffc83d');if(open)F('M-19 -45L-3 -51L5 -29L-11 -23Z','#1f7be8');else F('M-8 -30H8V-6H-8Z','#1f7be8');F(bow,'#1f7be8')})}};
+/* ================= 빨래방 ================= */
+const LA={sky:'#fbf6ea',far:'#f5eedc',near:'#eee5cf',mint:'#8fc4b3',deep:'#5d948b',pink:'#dc97a0',cream:'#f1e9d8',line:INK}; /* 부딪히는 색: 민트, 짙은 청록, 분홍. 크림은 문 테와 빨래 */
+const LAH=150,laDipB=[0,84,24,0,60],laDipT=[0,70,0,40,90,20]; /* 기계 한 대 높이, 조각마다 더 물러나는 만큼(계단이 또렷해진다) */
+const laB=p=>cells(p,230,211,1,c=>{const y=c.y+laDipB[turn(c.k,5)];return[[c.a,y],[c.b,y]]});
+const laT=p=>cells(p,200,227,-1,c=>{const y=c.y-laDipT[turn(c.k,6)];return[[c.a,y],[c.b,y]]});
+/* 둥근 문: 크림 테, 짙은 유리, 안에 빨래 한 덩이 */
+function laDoor(x,y,r,k){O(x,y,r,LA.cream);O(x,y,r*.66,LA.deep);const q=r*.5;
+ F(`M${R(x-q)} ${R(y+q*.3)}C${R(x-q*.6)} ${R(y-q*.5)} ${R(x+q*.2)} ${R(y+q*.2)} ${R(x+q)} ${R(y-q*.3)}C${R(x+q*.9)} ${R(y+q*.9)} ${R(x-q*.8)} ${R(y+q)} ${R(x-q)} ${R(y+q*.3)}Z`,[LA.pink,LA.cream,LA.mint][turn(k,3)])}
+/* 세탁기: 세제 서랍, 단추 둘, 둥근 문 */
+function laWash(a,b,y,k){const m=R((a+b)/2);L(`M${a} ${y}H${b}V${y+LAH}H${a}Z`,LA.mint);L(`M${a} ${y+34}H${b}`);L(`M${a+14} ${y+9}h44v17h-44Z`,LA.cream);O(b-24,y+17,8,LA.pink);O(b-50,y+17,8,LA.cream);laDoor(m,y+92,46,k)}
+/* 건조기: 다이얼 하나, 바람 구멍 두 줄, 둥근 문 */
+function laDry(a,b,y,k){const m=R((a+b)/2);L(`M${a} ${y}H${b}V${y+LAH}H${a}Z`,LA.pink);L(`M${a} ${y+30}H${b}`);O(a+24,y+15,8,LA.cream);L(`M${b-46} ${y+10}h30M${b-46} ${y+21}h30`);laDoor(m,y+92,46,k+1)}
+function laRock(t,b){tidy();
+ for(const c of laT(t)){const y=c.p[0][1];for(let i=Math.ceil((y+40)/LAH)-1;i>=0;i--)laDry(c.a,c.b,y-LAH*(i+1),c.k+i)}
+ for(const c of laB(b)){const y=c.p[0][1];for(let i=0;y+LAH*i<940;i++)laWash(c.a,c.b,y+LAH*i,c.k+i)}}
+const laundry={id:'laundry',name:'빨래방',colors:LA,
+ back:scenery(LA.sky,[
+  {k:.1,W:2100,draw(put){for(const[x,y,r]of[[260,300,120],[640,520,70],[1050,250,90],[1480,470,130],[1880,330,80]])put(x,y,()=>{O(0,0,r,LA.far,{ns:1});O(-r*.36,-r*.36,r*.2,LA.sky,{ns:1})})}},
+  {k:.26,W:1900,draw(put){for(const[x,y,r]of[[180,560,44],[250,500,26],[720,380,50],[790,440,24],[1220,600,40],[1290,540,56],[1700,400,34]])put(x,y,()=>{O(0,0,r,LA.near,{ns:1});O(-r*.36,-r*.36,r*.2,LA.sky,{ns:1})})}}]),
+ shape:judge(laT,laB),rock:bake(laRock),
+ things:[
+  {id:'jug',at:'floor',flat:1,over:1,box:[[-14,-30,18,-30,24],[-12,-76,16,-76,22],[1,-116,1,-134,13]],draw(){L('M-18 -126H20V-148H-18Z',LA.cream);L('M-40 2V-78C-40 -96 -22 -104 -14 -108V-128H16V-108C30 -104 44 -92 44 -76V2Z',LA.pink);
+    L('M8 -84C26 -88 30 -66 30 -50C22 -44 10 -48 8 -56Z',LA.deep);O(-10,-34,20,LA.cream);F('M-10 -46C-2 -36 -2 -26 -10 -24C-18 -26 -18 -36 -10 -46Z',LA.mint)}},
+  {id:'basket',at:'floor',flat:1,over:1,box:[[-36,-20,36,-20,16],[-42,-60,42,-60,16],[-18,-100,22,-100,18],[70,-84,70,-62,8]],draw(){L('M-56 -80C-60 -116 -30 -128 -10 -116C0 -140 40 -136 44 -112C60 -108 62 -92 56 -80Z',LA.pink);
+    L('M-62 -70H62L50 2H-50Z',LA.cream);L('M-30 -60L-26 -8M0 -60V-8M30 -60L26 -8');L('M-68 -86H68V-66H-68Z',LA.deep);tube('M30 -104C52 -116 70 -104 70 -86V-58',20,LA.mint);L('M59 -70H81')}},
+  {id:'sock',at:'ceil',flat:1,box:[[-26,-6,-26,20,5],[-26,54,-26,110,26],[-22,132,26,132,24]],draw(){L('M-26 -60V16');L('M-58 30H6V96C28 92 60 104 60 132C60 160 26 164 -4 162C-34 164 -58 150 -58 120Z',LA.mint);L('M-58 30H6V58H-58Z',LA.cream);
+    L('M36 106C28 120 30 146 38 158');L('M-58 124C-42 126 -34 138 -34 160');L('M-34 8H-18V42H-34Z',LA.deep)}},
+  {id:'shirt',at:'ceil',flat:1,box:[[0,-6,0,26,4],[-46,58,46,58,12],[-22,90,22,90,16],[-22,136,22,136,16]],draw(){L('M0 -60V22M-20 38L0 22L20 38');
+    L('M-22 34L-70 52L-60 86L-40 78V160H40V78L60 86L70 52L22 34C12 46 -12 46 -22 34Z',LA.mint);L('M8 98h20v20h-20Z',LA.cream)}},
+  {id:'lump',at:'air',over:1,box:[[-14,0,14,0,44],[57,56,56,72,6]],draw(){tube('M40 30C58 40 62 56 56 74',16,LA.pink);
+    L('M-62 10C-78 -20 -56 -50 -30 -46C-24 -70 20 -72 30 -48C58 -54 78 -24 64 2C78 26 54 52 26 46C10 62 -30 60 -38 42C-62 48 -74 28 -62 10Z',LA.mint);
+    F('M-50 6C-56 -14 -46 -32 -30 -34C-30 -14 -34 6 -40 24C-46 22 -50 14 -50 6Z',LA.cream);L('M34 -42C42 -30 42 -16 36 -4');L('M-36 40C-22 32 -12 36 -6 46');
+    lidEye(-12,-10,13,LA.mint,3);lidEye(20,-10,13,LA.mint,3);L('M-2 20H16')}}]};
+/* 구멍 뚫린 큰 세탁기. (0,0) = 구멍 한가운데. 위아래 기둥은 바위 속으로 들어가니 rock 보다 먼저 그린다.
+   몸통과 문 테는 구멍을 반대로 돌려 그려서 구멍 안이 비어 있다. box = 문 테 고리 + 몸통 네 변과 모서리 + 기둥 */
+const laRing=[];for(let i=0;i<12;i++){const p=i/6*Math.PI,q=(i+1)/6*Math.PI;laRing.push([R(Math.cos(p)*138),R(Math.sin(p)*138),R(Math.cos(q)*138),R(Math.sin(q)*138),22])}
+laundry.gate={hole:{x:0,y:0,r:110},
+ box:[...laRing,[-152,-200,152,-200,22],[-158,153,158,153,18],[-162,-180,-162,150,16],[162,-180,162,150,16],[-140,-150,-140,-150,28],[140,-150,140,-150,28],[-140,135,-140,135,28],[140,135,140,135,28],[0,-700,0,-250,48],[0,200,0,700,60]],
+ draw(){L('M-55 -700H55V-200H-55Z',LA.deep);L('M-70 150H70V700H-70Z',LA.deep);
+  L('M-180 -225H180V175H-180ZM130 0C130 -72 72 -130 0 -130C-72 -130 -130 -72 -130 0C-130 72 -72 130 0 130C72 130 130 72 130 0Z',LA.mint);
+  L('M-180 -180H180');L('M-162 -213h92v22h-92Z',LA.cream);O(128,-202,12,LA.pink);O(92,-202,12,LA.cream);L('M-172 -26h18v52h-18Z',LA.deep);
+  L('M150 0C150 83 83 150 0 150C-83 150 -150 83 -150 0C-150 -83 -83 -150 0 -150C83 -150 150 -83 150 0ZM110 0C110 -61 61 -110 0 -110C-61 -110 -110 -61 -110 0C-110 61 -61 110 0 110C61 110 110 61 110 0Z',LA.cream)}};
+/* ================= 한밤중 다락방 ================= */
+const AT={sky:'#9491c0',far:'#8a87b7',near:'#807dad',moon:'#dcdaf0',straw:'#ecdcb8',clay:'#e2a98f',rose:'#d3a5bc',wood:'#cdb999',seam:'#b7a283',line:INK}; /* 부딪히는 색: 밀짚, 살구 흙빛, 바랜 장밋빛(모두 배경보다 뚜렷이 밝다). wood 는 지붕 널과 뒤에 쌓인 짐 */
+const ATD=96; /* 들보가 기운 만큼 */
+/* 천장: 조각 둘이 한 쌍으로 지붕 안쪽(ㅅ)을 만든다. 쌍과 쌍 사이가 아래로 뾰족한 들보 삼각형 */
+const atT=p=>meet(cells(p,250,263,-1,c=>turn(c.k,2)?[[c.a,c.ya-ATD],[c.b,c.yb]]:[[c.a,c.ya],[c.b,c.yb-ATD]]));
+const atKind=c=>[0,1,2,0,3][turn(c.k,5)],atDip=[0,56,16,80,36]; /* 상자, 서랍장, 여행 가방, 말아 둔 양탄자 */
+const atB=p=>cells(p,240,277,1,c=>{const y=c.y+atDip[turn(c.k,5)],{a,b}=c;return atKind(c)===3?[[a,y+30],[a+14,y+8],[a+34,y],[b-34,y],[b-14,y+8],[b,y+30]]:[[a,y],[b,y]]});
+/* 뒤에 쌓인 짐: 옅은 줄만 */
+function atPile(a,b,y){F(`M${a} ${y}H${b}V1400H${a}Z`,AT.wood);for(let i=1;i<5;i++){const Y=y+i*78;if(Y>920)break;F(`M${a} ${Y}H${b}V${Y+9}H${a}Z`,AT.seam)}L(`M${a} ${y}V1400M${b} ${y}V1400`)}
+function atRock(t,b){tidy();const T=atT(t);solid(T,AT.wood,LW*.6,LW*.5);
+ for(const c of T){const[[a,p],[e,q]]=c.p.map(v=>v.map(R));
+  F(`M${a} ${p}L${e} ${q}V${q-36}L${a} ${p-36}Z`,AT.straw);L(`M${a} ${p-36}L${e} ${q-36}`);L(`M${a} ${p-100}L${e} ${q-100}`);L(`M${a} ${p-164}L${e} ${q-164}`);L(line(c.p));
+  /* 거미줄: 지붕 꼭대기 모서리 셋에 하나, 선 없는 옅은 색(배경) */
+  const o=turn(c.k,2),s=(o?q-p:p-q)/c.w;if(turn(Math.floor(c.k/2),3)===0&&s>.15){const X=o?a:e,Y=o?p:q,d=o?1:-1,A=r=>`${X} ${Y+r}`,B=r=>`${R(X+d*r*.6)} ${R(Y+r*.6*s+r*.62)}`,C=r=>`${R(X+d*r)} ${R(Y+r*s+4)}`;
+   L(`M${X} ${Y+4}V${Y+84}M${X} ${Y+4}L${B(92)}M${A(34)}L${B(34)}L${C(34)}M${A(66)}L${B(66)}L${C(66)}`,null,{c:AT.moon,w:.5})}}
+ for(const c of atB(b)){const k=atKind(c),{a,b:e,m}=c,y=c.p[k===3?2:0][1];
+  if(k===0){atPile(a,e,y+130);L(`M${a} ${y}H${e}V${y+130}H${a}Z`,AT.straw);L(`M${m-17} ${y}V${y+44}H${m+17}V${y}`,AT.clay);L(`M${a+20} ${y+98}h36`)}
+  else if(k===1){atPile(a,e,y+170);L(`M${a} ${y}H${e}V${y+170}H${a}Z`,AT.rose);L(`M${a} ${y}H${e}V${y+22}H${a}Z`,AT.straw);for(const v of[38,104]){L(`M${a+16} ${y+v}H${e-16}V${y+v+52}H${a+16}Z`);O(m,y+v+26,7,AT.straw)}}
+  else if(k===2){atPile(a,e,y+120);L(`M${a} ${y}H${e}V${y+120}H${a}Z`,AT.clay);for(const u of[.24,.76]){const X=R(mix(a,e,u));L(`M${X-11} ${y}h22v120h-22Z`,AT.straw)}O(m,y+24,7,AT.straw)}
+  else{atPile(a,e,y+60);const d=`M${a} ${y+30}L${a+14} ${y+8}L${a+34} ${y}H${e-34}L${e-14} ${y+8}L${e} ${y+30}V${y+60}L${e-14} ${y+82}L${e-34} ${y+90}H${a+34}L${a+14} ${y+82}L${a} ${y+60}Z`;
+   F(d,AT.rose);clip(d,()=>{for(const u of[.3,.7]){const X=R(mix(a,e,u));F(`M${X-12} ${y-6}h24v102h-24Z`,AT.clay)}});L(d)}}}
+const attic={id:'attic',name:'한밤중 다락방',colors:AT,
+ back:scenery(AT.sky,[
+  {k:.08,W:2400,draw(put){put(820,430,()=>{O(0,0,170,AT.near,{ns:1});O(0,0,142,AT.moon,{ns:1});F('M-9 -150H9V150H-9ZM-150 -9H150V9H-150Z',AT.near)});put(1950,0,()=>F('M0 -10H150V910H0Z',AT.far))}},
+  {k:.24,W:1900,draw(put){for(const[x,w,h]of[[200,230,330],[520,150,470],[1050,260,300],[1420,170,430]])put(x,900,()=>F(`M0 40V${-h}H${w}V40Z`,AT.near))}}]),
+ shape:judge(atT,atB),rock:bake(atRock),
+ things:[
+  {id:'lamp',at:'floor',flat:1,over:1,box:[[0,-8,0,-92,6],[-38,-104,36,-104,12],[-22,-140,18,-140,16],[-12,-3,12,-3,5],[38,-90,38,-64,3]],draw(){tube('M0 -8V-96',9,AT.straw);L('M-34 2C-34 -16 34 -16 34 2Z',AT.rose);
+    L('M-30 -168H26L56 -92H-58Z',AT.clay);L('M2 -132h22v20h-22Z',AT.straw);L('M38 -92V-70');O(38,-64,5,INK,{ns:1})}},
+  {id:'books',at:'floor',flat:1,over:1,box:[[-20,-18,-20,-120,18],[16,-18,16,-120,18],[-44,-15,-40,-15,13],[40,-44,44,-44,12],[-42,-74,-40,-74,13],[38,-103,40,-103,11]],draw(){
+    for(const[x,y,w,h,c]of[[-60,-30,116,32,AT.rose],[-50,-58,112,28,AT.straw],[-58,-90,102,32,AT.clay],[-40,-116,94,26,AT.rose],[-52,-140,88,24,AT.straw]]){L(`M${x} ${y}h${w}v${h}h${-w}Z`,c);L(`M${x+16} ${y}v${h}`)}}},
+  {id:'bat',at:'ceil',box:[[0,-6,0,30,8],[-14,56,14,56,24],[0,96,0,128,28],[-22,150,-23,160,4],[22,150,23,160,4]],draw(){L('M-9 -60V30M9 -60V30');L('M-30 138L-27 174L-6 154Z',AT.rose);L('M30 138L27 174L6 154Z',AT.rose);
+    L('M-40 30C-54 70 -42 116 -14 136H14C42 116 54 70 40 30C20 20 -20 20 -40 30Z',AT.clay);L('M-36 36C-16 58 -6 78 0 100C6 78 16 58 36 36');
+    O(0,128,34,AT.rose);lidEye(-13,124,11,AT.rose,0);lidEye(13,124,11,AT.rose,0);L('M-5 145H5')}},
+  {id:'frame',at:'ceil',box:[[0,-6,0,20,4],[0,24,-42,58,2],[0,24,42,58,2],[-50,78,50,78,12],[-50,110,50,110,12],[-50,142,50,142,12]],draw(){L('M0 -60V22L-50 62M0 22L50 62');L('M-64 62H64V158H-64Z',AT.straw);
+    const d='M-46 80H46V140H-46Z';F(d,AT.rose);clip(d,()=>{F('M-50 144C-30 104 -6 104 10 144Z',AT.clay);O(22,100,9,AT.moon,{ns:1})});L(d);L('M-64 62L-46 80M64 158L46 140')}},
+  {id:'flybat',at:'air',over:1,box:[[-4,2,4,2,34],[-58,-16,58,-16,8]],draw(){const W='M-30 -10C-50 -44 -80 -40 -86 -14C-74 -20 -66 -12 -64 0C-54 -8 -44 -2 -42 10C-36 6 -32 6 -28 12Z';L(W,AT.clay);at(0,0,0,-1,1,()=>L(W,AT.clay));
+    L('M-30 -22L-27 -60L-6 -36Z',AT.rose);L('M30 -22L27 -60L6 -36Z',AT.rose);O(0,2,40,AT.rose,{ry:38});lidEye(-14,-4,12,AT.rose,3);lidEye(14,-4,12,AT.rose,3);L('M-6 20H8')}}]};
+xmas.name='크리스마스';attic.name='다락방';
+/* 세탁기 구멍: 통과하면 빨라진다. 바위보다 먼저 그린다 *//* 옆에서 날아드니까 구멍의 위와 아래만 부딪힌다 */laundry.gate.box=[[-138,-152,138,-152,34],[-152,-200,152,-200,22],[-138,144,138,144,28],[0,-700,0,-250,48],[0,200,0,700,60]];laundry.things.push({id:'gate',at:'gate',box:laundry.gate.box,draw(){laundry.gate.draw()}});
+return[sea,alley,snow,shop,rice,xmas,laundry,attic]})();
 </script><script>/* 뚱새 레이스: 길에 놓이는 것, 아이템 넷, 이펙트. ink.js 다음에 부른다.
    THINGS[id] = {name, box:[왼쪽,위,너비,높이], draw(o)}   (0,0) = 가운데, 크기 약 100. o = {tiny} 안 넣어도 된다
    FX[id](t,o)   t = 0~1.  새를 몸 반지름 50(새들.js 의 0.263배)으로 그렸을 때 맞는 크기. (0,0) 이 어디인지는 FXINFO[id].on
@@ -793,6 +977,7 @@ const TRI={type:'triangle'};
 const DEF={
 flap:['날갯짓',.09,(b,t)=>{noise(b,t,.07,.05,{f:700,to:250});return .1}],
 gem:['보석',.06,(b,t)=>{tone(b,t,1319,.09,.16,TRI);tone(b,t+.07,1976,.16,.16,TRI);return .25}],
+boing:['말랑한 벽',.12,(b,t)=>{tone(b,t,210,.16,.2,{type:'sine',to:430});return .2}],
 snack:['간식',.08,(b,t)=>{tone(b,t,520,.07,.2,{type:'triangle',to:300});tone(b,t+.09,460,.08,.2,{type:'triangle',to:260});noise(b,t,.04,.06,{type:'bandpass',f:1800});return .2}],
 poop:['새똥',.1,(b,t)=>{tone(b,t,760,.2,.2,{to:170});tone(b,t+.2,230,.1,.22,{to:90});return .35}],
 thud:['뚱냥이 쿵',.1,(b,t)=>{tone(b,t,150,.3,.34,{to:46});noise(b,t,.16,.2,{f:520,to:110});return .36}],
@@ -939,6 +1124,20 @@ const F='floor',C='ceil',A='air',th=(id,at,flat,box)=>({id,at,flat,box,hw:Math.m
  /* 길 쪽으로 얼마나 튀어나오는지 */ext:Math.max(...box.map(q=>at===A?q[4]+Math.max(Math.abs(q[1]),Math.abs(q[3])):at===F?q[4]-Math.min(q[1],q[3]):q[4]+Math.max(q[1],q[3])))});
 /* top, bot = [조각 폭, 섞는 숫자, 모양, 이웃과 선을 잇는지]. 장애물 순서는 맵.js의 things 순서 그대로. 다섯째(AIR)는 가운데 떠 있는 것 */
 const AIR=4;
+/* 떡집 */
+const kindR=c=>[0,1,2,3,0,2,1][turn(c.k,7)],squish=(c,n,e,f)=>{const o=[];for(let i=0;i<=16;i++){const u=.5-Math.cos(i/16*Math.PI)/2;o.push([mix(c.a,c.b,u),f(u)+c.s*n*Math.pow(Math.abs(2*u-1),e)])}return o};
+const rcB=c=>kindR(c)===1?squish(c,30,7,()=>c.y):squish(c,58,4.5,u=>c.at(u)),rcT=c=>squish(c,66+c.h(1)*22,2.3,u=>c.at(u));
+/* 크리스마스 */
+const xmB=c=>{const k=[0,1,2,1,1][turn(c.k,5)],o=[];c.rough=k!==1;if(k===1){for(let i=0;i<=14;i++){const u=.5-Math.cos(i/14*Math.PI)/2;o.push([mix(c.a,c.b,u),c.y+30*Math.pow(Math.abs(2*u-1),7)])}return o}
+ for(let i=0;i<=12;i++){const u=i/12,v=Math.abs(2*u-1);o.push([mix(c.a,c.b,u),c.at(u)+(Math.sqrt(v*v+.03)-.173)*104])}return o};
+const xmT=c=>{const o=[];for(let i=0;i<=12;i++){const u=i/12;o.push([mix(c.a,c.b,u),c.at(u)-54*Math.pow(Math.abs(2*u-1),1.7)-(i&1?25:0)])}return o};
+/* 빨래방 */
+const laB=c=>{const y=c.y+[0,84,24,0,60][turn(c.k,5)];return[[c.a,y],[c.b,y]]},laT=c=>{const y=c.y-[0,70,0,40,90,20][turn(c.k,6)];return[[c.a,y],[c.b,y]]};
+/* 다락방 */
+const atT=c=>turn(c.k,2)?[[c.a,c.ya-96],[c.b,c.yb]]:[[c.a,c.ya],[c.b,c.yb-96]];
+const atB=c=>{const i=turn(c.k,5),y=c.y+[0,56,16,80,36][i],{a,b}=c;return i===4?[[a,y+30],[a+14,y+8],[a+34,y],[b-34,y],[b-14,y+8],[b,y+30]]:[[a,y],[b,y]]};
+const GATE=5,HOLE=110;
+/* 맵마다의 규칙: bouncy 벽에 튕기고 안 아프다, gift 선물 상자(아이템 두 개), things의 여섯째는 통과하면 빨라지는 구멍, dark 앞이 조금만 보인다 */
 const LAND=[
  {id:'sea',top:[210,71,stone,1],bot:[230,83,stone,1],things:[
   th('coral',F,0,TWIGS.map(q=>[...q,7])),th('sponge',F,0,[[-52,10,-52,-56,20],[2,10,2,-94,22],[54,10,54,-36,18]]),
@@ -951,7 +1150,11 @@ const LAND=[
   th('icicle',C,0,[[0,-6,0,70,17],[0,70,0,112,2],[-48,-6,-48,28,9],[-48,28,-48,54,2],[46,-6,46,36,9],[46,36,46,66,2]]),th('icecube',C,0,[[0,-6,0,20,9],[-38,38,38,38,14],[-36,70,36,70,20],[-38,104,38,104,14],[0,124,0,138,3]]),th('icerock',A,0,[[-16,0,16,0,42]])]},
  {id:'fruit',top:[205,181,shelf,0],bot:[215,167,shelf,0],things:[
   th('pineapple',F,1,[[0,-60,0,-38,36],[0,-96,0,-140,8]]),th('durian',C,1,[[0,-6,0,30,4],[-8,90,8,90,47]]),
-  th('cans',F,1,[[-24,-58,24,-58,12],[-24,-18,24,-18,12],[-24,-38,24,-38,12],[-14,-130,28,-130,10],[-14,-92,28,-92,10],[-14,-111,28,-111,10]]),th('box',C,1,[[-46,46,46,46,10],[-46,70,46,70,12],[-46,94,46,94,10]]),th('melon',A,0,[[-12,0,12,0,46]])]}];
+  th('cans',F,1,[[-24,-58,24,-58,12],[-24,-18,24,-18,12],[-24,-38,24,-38,12],[-14,-130,28,-130,10],[-14,-92,28,-92,10],[-14,-111,28,-111,10]]),th('box',C,1,[[-46,46,46,46,10],[-46,70,46,70,12],[-46,94,46,94,10]]),th('melon',A,0,[[-12,0,12,0,46]])]},
+ {id:'rice',bouncy:1,top:[250,223,rcT,1],bot:[236,211,rcB,0],things:[th('mortar',F,1,[[-38,-76,38,-76,20],[-20,-40,20,-40,18],[-30,-12,30,-12,12],[4,-108,8,-108,24]]),th('songpyeon',F,1,[[-56,-20,56,-20,18],[-16,-76,18,-76,19],[-10,-48,12,-48,18]]),th('stretch',C,0,[[0,-10,0,40,18],[0,92,0,92,38],[0,60,0,60,24]]),th('mallet',C,0,[[0,-6,0,62,8],[-46,98,46,98,27]]),th('beancake',A,0,[[-20,4,20,4,42]])]},
+ {id:'xmas',gift:1,top:[232,331,xmT,1],bot:[250,307,xmB,0],things:[th('tree',F,1,[[-34,-46,34,-46,15],[-22,-84,22,-84,13],[0,-120,0,-140,9],[-14,-12,14,-12,12]]),th('candy',F,1,[[-34,-8,18,-104,12],[34,-8,-18,-104,12],[-44,-112,-22,-126,11],[44,-112,22,-126,11]]),th('sock',C,0,[[0,-6,0,24,6],[-6,48,18,48,17],[6,60,6,96,23],[-28,126,10,126,21]]),th('bauble',C,0,[[0,-6,0,40,5],[-12,86,12,86,32],[0,124,0,156,8]]),th('bell',A,0,[[-10,6,10,6,44]])]},
+ {id:'laundry',top:[200,227,laT,0],bot:[230,211,laB,0],things:[th('jug',F,1,[[-14,-30,18,-30,24],[-12,-76,16,-76,22],[1,-116,1,-134,13]]),th('basket',F,1,[[-36,-20,36,-20,16],[-42,-60,42,-60,16],[-18,-100,22,-100,18],[70,-84,70,-62,8]]),th('sock',C,1,[[-26,-6,-26,20,5],[-26,54,-26,110,26],[-22,132,26,132,24]]),th('shirt',C,1,[[0,-6,0,26,4],[-46,58,46,58,12],[-22,90,22,90,16],[-22,136,22,136,16]]),th('lump',A,0,[[-14,0,14,0,44],[57,56,56,72,6]]),th('gate','gate',0,[[-138,-152,138,-152,34],[-152,-200,152,-200,22],[-138,144,138,144,28],[0,-700,0,-250,48],[0,200,0,700,60]])]},
+ {id:'attic',dark:1,top:[250,263,atT,1],bot:[240,277,atB,0],things:[th('lamp',F,1,[[0,-8,0,-92,6],[-38,-104,36,-104,12],[-22,-140,18,-140,16],[-12,-3,12,-3,5],[38,-90,38,-64,3]]),th('books',F,1,[[-20,-18,-20,-120,18],[16,-18,16,-120,18],[-44,-15,-40,-15,13],[40,-44,44,-44,12],[-42,-74,-40,-74,13],[38,-103,40,-103,11]]),th('bat',C,0,[[0,-6,0,30,8],[-14,56,14,56,24],[0,96,0,128,28],[-22,150,-23,160,4],[22,150,23,160,4]]),th('frame',C,0,[[0,-6,0,20,4],[0,24,-42,58,2],[0,24,42,58,2],[-50,78,50,78,12],[-50,110,50,110,12],[-50,142,50,142,12]]),th('flybat',A,0,[[-4,2,4,2,34],[-58,-16,58,-16,8]])]}];
 
 /* 천장(s -1)이나 바닥(s 1) 한 줄. 점을 넣는 만큼 앞에서부터 조각을 만든다 */
 class Edge{
@@ -973,11 +1176,11 @@ class Edge{
  flat(c){const y=yAt(c.p,c.m);return!c.rough&&Math.max(Math.abs(yAt(c.p,c.m-50)-y),Math.abs(yAt(c.p,c.m+50)-y))<=16}
 }
 
-return{X0,GAP,INSET,AIR,LAND,Edge}})();
+return{X0,GAP,INSET,AIR,GATE,HOLE,LAND,Edge}})();
 /* ===== sim.js ===== */
 const M1=(()=>{/* 길, 날기, 부딪힘, 아이템, 자동 손. 화면도 서버도 시험도 모두 이 파일 하나를 쓴다.
    길이 단위: 화면 높이 = 900. x는 오른쪽, y는 아래로 커진다. 화면은 위아래로 움직이지 않는다. 25 = 1m */
-const{LAND,AIR,Edge,X0,GAP}=M2;
+const{LAND,AIR,GATE,HOLE,Edge,X0,GAP}=M2;
 
 /* 한 판 길이(초). 빨라지는 구간의 끝과 어려워지는 빠르기도 이 숫자를 따라간다 */
 const RACE=120;
@@ -1019,7 +1222,8 @@ const RULE={v0:TUNE.base,v1:TUNE.end,dash:TUNE.space,boost:.5,fast:.6,top:1.9,ru
 const PICK=80; /* 새와 보석(간식)의 가운데끼리 이 안이면 먹힌 것. 그림끼리 닿는 거리 */
 /* 갑자기 빨라지는 구간(초), 맵 순서대로: 바닷속 보통, 골목하늘 자주, 눈동굴은 마지막만, 과일가게 보통. 마지막 12초는 늘 빠르게. 모두에게 똑같이, 앞뒤 1초는 서서히 */
 const LAST=[RACE-12,RACE],SOME=[[25,32],[55,63],[83,92],LAST],OFTEN=[[13,19],[28,34],[43,49],[58,64],[73,79],[88,94],LAST];
-const RUSH=[SOME,OFTEN,[LAST],SOME],rushAt=(t,m)=>{for(const[a,b]of RUSH[m])if(t>a&&t<b)return Math.min(1,t-a,b===RACE?1:b-t);return 0};
+/* 새 맵: 떡집과 크리스마스 보통, 빨래방(구멍이 빨라지게 한다)과 다락방(앞이 안 보인다)은 마지막만 */
+const RUSH=[SOME,OFTEN,[LAST],SOME,SOME,SOME,[LAST],[LAST]],rushAt=(t,m)=>{for(const[a,b]of RUSH[m])if(t>a&&t<b)return Math.min(1,t-a,b===RACE?1:b-t);return 0};
 
 const cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,sm=t=>t*t*(3-2*t);
 const rnd=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -1074,6 +1278,7 @@ class Course{
   if(n.x>2300&&go&&n.air){const q=L[AIR],g=gapAt(n.x),ct=this.span(this.t,n.x,q.hw+4,Math.max),cb=this.span(this.b,n.x,q.hw+4,Math.min),a=ct+g+q.ext,b=cb-g-q.ext,run=n.x-q.hw-R-p.x;
    if(a<=b){const y=Math.round(mix(a,b,hi)),S=[[ct,y-q.ext],[y+q.ext,cb]].sort((u,v)=>Math.abs(u[0]+u[1]-2*p.y)-Math.abs(v[0]+v[1]-2*p.y)),m=(S[1][0]+S[1][1])/2;
     if(ok(through(n.x,q.hw,...S[0]),run))add(AIR,q,n.x,y,...S[0],Math.abs(m-p.y)/run<=.42?m:undefined)}}
+  /* 세탁기 구멍: 다섯 자리에 한 번 */if(L[GATE]&&n.x>2300&&!put&&!n.air&&k%5===2){const q=L[GATE],w=q.hw+4,a=this.span(this.t,n.x,w,Math.max)+HOLE,b=this.span(this.b,n.x,w,Math.min)-HOLE;if(a<=b){const y=Math.round(cl(mix(a,b,hi),p.y-150,p.y+150)),z=cl(y,a,b);if(ok(z,n.x-q.hw-R-p.x))add(GATE,q,n.x,z,z-HOLE,z+HOLE)}}
   if(n.x>2300&&go)for(let i=0;i<4&&!put;i++){const t=(o1+i*flip)%4,q=L[t],up=q.at==='ceil',sp=(up?this.T:this.B).spot(n.x,q.flat);if(!sp||Math.abs(sp.x-n.x)>240)continue;
    const w=q.hw+4,ct=this.span(this.t,sp.x,w,Math.max),cb=this.span(this.b,sp.x,w,Math.min),y0=up?Math.max(ct,sp.y+q.ext):ct,y1=up?cb:Math.min(cb,sp.y-q.ext);
    if(y1-y0>=gapAt(sp.x)&&ok(through(sp.x,q.hw,y0,y1),sp.x-q.hw-R-p.x))add(t,q,sp.x,sp.y,y0,y1)}
@@ -1085,7 +1290,7 @@ class Course{
   /* 먹을 것은 날아가는 길 위에. 보석은 하나에서 셋씩 줄지어, 넷 중 한 번은 살짝 비켜난 자리. 벽에는 붙이지 않는다 */
   if(n.x<900||len<120)return;
   const spot=(x,s)=>{const a=this.span(this.t,x,30,Math.max)+75,b=this.span(this.b,x,30,Math.min)-75;return Math.round(cl(on(x)+s,a,b))};
-  if(n.x>this.gx){const m=Math.min(1+(r()*3|0),Math.floor((len-60)/150)+1);for(let i=0;i<m;i++){const x=Math.round((p.x+e.x)/2+(i-(m-1)/2)*150);this.gem.push({i:this.gem.length,x,y:spot(x,side)})}this.gx=n.x+m*RULE.gem*(.75+.5*r())}
+  if(n.x>this.gx){let m=Math.min(1+(r()*3|0),Math.floor((len-60)/150)+1);/* 세 번에 한 번은 선물 상자 하나 */const gift=this.land.gift&&(this.gc=(this.gc||0)+1)%3===0;if(gift)m=1;for(let i=0;i<m;i++){const x=Math.round((p.x+e.x)/2+(i-(m-1)/2)*150);this.gem.push({i:this.gem.length,x,y:spot(x,gift?0:side),gift})}this.gx=n.x+m*RULE.gem*(.75+.5*r())}
   else if(n.x>this.sx){const x=Math.round(mix(p.x,e.x,.4+.2*r()));this.food.push({i:this.food.length,k:(this.s+this.food.length*7>>>0)%3,x,y:spot(x,side)});this.sx=n.x+RULE.food*(.75+.5*r())}}
 }
 /* 장애물에서 점까지. 안쪽이면 음수 */
@@ -1148,15 +1353,15 @@ class Racer{
   this.y+=this.air(this,!!up);this.x+=this.v*dt;if(this.ghost>0)this.gd+=this.v*dt;c.upto(this.x+3200);
   if(this.ghost>0||this.phx>0){const y=cl(this.y,60,840);if(y!==this.y){this.y=y;this.vy=0}}
   else if(this.home>0){const[a,b]=this.room(),y=cl(this.y,a,b);if(y!==this.y){if((y-this.y)*this.vy<0)this.vy*=.7;/* 한 걸음에 15까지만: 순간 이동처럼 안 보이게 */this.y+=cl((y-this.y)*dt*12,-15,15)}}
-  else{const[a,b]=lane(c,this.x);if(this.y<a||this.y>b){const top=this.y<a;this.y=top?a:b;this.vy=(top?6:-8.5)*this.f.back;if(this.off>.5&&this.grace<=0){this.wall++;this.hurt(true)}this.off=0}else this.off+=dt;
-   /* 튕겨도 0.5초 안에 다시 닿으면 붙어 있는 것: 스르르 */if(this.off<.5&&this.grace<=0&&this.boost<=0&&!this.shell&&this.ghost<=0){this.lose(Q.rub*dt);if(this.hp<=0)this.die()}}
+  else{const[a,b]=lane(c,this.x);if(this.y<a||this.y>b){const top=this.y<a;this.y=top?a:b;this.vy=(top?6:-8.5)*this.f.back*(c.land.bouncy?2.1:1);/* 떡집: 말랑해서 안 아프고 크게 튕긴다 */if(c.land.bouncy){this.v*=.94;this.ev.push('boing')}else if(this.off>.5&&this.grace<=0){this.wall++;this.hurt(true)}this.off=0}else this.off+=dt;
+   /* 튕겨도 0.5초 안에 다시 닿으면 붙어 있는 것: 스르르 */if(!c.land.bouncy&&this.off<.5&&this.grace<=0&&this.boost<=0&&!this.shell&&this.ghost<=0){this.lose(Q.rub*dt);if(this.hp<=0)this.die()}}
   const ob=c.ob;
-  while(ob[this.oi]&&ob[this.oi].x+ob[this.oi].hw+R<this.x){const o=ob[this.oi++],d=this.min.get(o.i);this.min.delete(o.i);if(this.ghost>0||d===-1||d===undefined)continue;
+  while(ob[this.oi]&&ob[this.oi].x+ob[this.oi].hw+R<this.x){const o=ob[this.oi++],d=this.min.get(o.i);this.min.delete(o.i);if(this.ghost>0||d===-1||d===undefined)continue;if(o.t===GATE&&Math.abs(this.y-o.y)<HOLE){this.fast=Math.max(this.fast,Q.fastT);this.ev.push('wash')}
    const n=Q.gNear.find(q=>d-R<q[0]);this.ev.push(n&&n[0]<30?'near':'pass');if(this.boost<=0){this.g+=(n?n[1]:Q.gPass)*this.bg;if(this.g>=100){this.g=100;this.boost=Q.boostT;this.ev.push('boost')}}}
   for(let i=this.oi;ob[i]&&ob[i].x-ob[i].hw-R-30<this.x;i++){const o=ob[i],was=this.min.get(i);if(was===-1||this.ghost>0)continue;const d=dist(o,this.x,this.y);
    if(d<R){this.min.set(i,-1);if(this.grace<=0)this.hurt()}else this.min.set(i,was===undefined?d:Math.min(was,d))}
   const gm=c.gem,fd=c.food;while(gm[this.gi]&&gm[this.gi].x<this.x-PICK)this.gi++;while(fd[this.fi]&&fd[this.fi].x<this.x-PICK)this.fi++;if(this.ghost>0)return;
-  const q=gm[this.gi];/* 보석은 늘 먹힌다. 넣을 것이 없으면 게이지가 찬다 */if(q&&Math.hypot(q.x-this.x,q.y-this.y)<PICK){this.gi++;this.fill();this.ate.add(q.i);const k=lucky(this.r(),this.alone,this.slot);if(k)this.slot[k-1]=k;else if(this.boost<=0)this.g=Math.min(99,this.g+8);this.ev.push('gem')}
+  const q=gm[this.gi];/* 보석은 늘 먹힌다. 넣을 것이 없으면 게이지가 찬다 */if(q&&Math.hypot(q.x-this.x,q.y-this.y)<PICK){this.gi++;this.fill();this.ate.add(q.i);for(let n=q.gift?2:1;n--;){const k=lucky(this.r(),this.alone,this.slot);if(k)this.slot[k-1]=k;else if(this.boost<=0)this.g=Math.min(99,this.g+8)}this.ev.push(q.gift?'gift':'gem')}
   const s=fd[this.fi];if(s&&Math.hypot(s.x-this.x,s.y-this.y)<PICK){this.fi++;this.fill();this.snk.add(s.i);this.hp=Math.min(this.full,this.hp+Q.snack);this.ev.push('snack')}}
 }
 
@@ -1818,7 +2023,7 @@ const FIRE='#f4622a',EMBER='#ffc23d',FLAME='M4 -52C10 -28 38 -14 35 16C32 42 16 
 const blaze=f=>once('fire'+f,()=>onto(canvas(216*PX,136*PX),LINE,()=>at(206*PX,68*PX,0,PX,PX,()=>{const k=[0,11,-9][f],j=[6,-8,3][f];L(`M0 -40C-50 -54 -90 ${-52+k} -156 ${-46+k}C-124 -32 -114 -26 -104 -19C-134 -10 -164 ${j} -198 ${4+j}C-160 15 -132 18 -104 20C-116 30 -128 ${40-k} -150 ${52-k}C-98 54 -50 52 0 40Z`,FIRE);F(`M0 -22C-40 -26 -74 ${-24+k} -110 ${-22+k}C-92 -12 -92 -8 -88 -4C-108 0 -126 ${j} -146 ${3+j}C-120 10 -100 12 -88 12C-92 20 -96 ${24-k} -106 ${28-k}C-70 28 -40 26 0 22Z`,EMBER)})));
 const stone=(m,t,f)=>once('t'+[m,t,f],()=>onto(canvas(280*PX,400*PX),LINE,()=>{BF=f;at(140*PX,196*PX,0,PX,PX,()=>MAPS[m].things[t].draw())}));
 /* 길 위의 먹을 것: 물건.js 그림 + 맵의 비스듬한 그림자 */
-const FOOD=['cheese','toast','corn'];
+const FOOD=['cheese','toast','corn'],giftPic=()=>once('gift',()=>{const n=170*PX,X=MAPS.find(m=>m.id==='xmas');return onto(canvas(n,n),LINE,()=>at(n/2,n/2+8*PX,0,PX*.85,PX*.85,()=>X.gift.draw(0,0)))});
 const food=k=>once('f'+k,()=>{const n=92*PX,a=onto(canvas(n,n),LINE,()=>putThing(k,n/2,n/2,(k==='gem'?56:52)*PX)),s=canvas(n,n),x=s.getContext('2d');x.drawImage(a,3*PX,5*PX);x.globalCompositeOperation='source-in';x.fillStyle='rgba(52,44,66,.5)';x.fillRect(0,0,n,n);x.globalCompositeOperation='source-over';x.drawImage(a,0,0);return s});
 const thing=(k,size,o)=>once('i'+k+size,()=>onto(canvas(size*1.7,size*1.7),Math.max(1.6*D,lineW(.263*size/100)),()=>putThing(k,size*.85,size*.85,size,o)));
 /* 날아오는 것: 하얀 배경에서도 보이게 흰 테두리 바깥에 색 테두리를 한 겹 더 */
@@ -1990,7 +2195,7 @@ function begin(m,mine){const w=roll(m.roll),p=m.ps.find(p=>p[0]===me.id);if(!p)r
  if(mine){const[gh,bo,fa,sl,za,gr]=(mine.left||[0,0,0,0,0,0]).map(v=>v/100);r.load({boost:bo,fast:fa,slow:sl,zap:za,grace:gr,x:mine.x,gd:mine.gd||0,y:mine.y,vy:mine.vy,v:mine.v,g:mine.g,slot:unpack(mine.gems),phx:mine.st&ST.phx?(mine.phx||0)/100:0,eat:mine.eat||0});if(mine.st&ST.ghost){r.hp=0;r.ghost=gh||RULE.ghostT}else{r.hp=Math.max(1,mine.hp);r.shell=!!(mine.st&ST.shell)}race.n=Math.max(0,Math.floor((clock()-m.at)/1000*60))}
  hold.clear();flyer=0;audio();show('');clearShows();queue()}
 /* 출발을 기다리는 동안 필요한 그림을 한 장씩 미리 그려 둔다. 경기 중에 멈칫하지 않게 */
-function queue(){const a=race;if(!a)return;todo=[];for(let i=0;i<3;i++)todo.push(()=>breeze(a.c.m,i));for(let t=0;t<MAPS[a.c.m].things.length;t++)for(let f=0;f<3;f++)todo.push(()=>{if(!t&&!f){for(const z of[1,.72])lumpPic(.78*z);catPic(3.3);catPic(1.9);puffPic(1);dripPic(Math.round(vw*.2*PX),Math.round(330*PX))}stone(a.c.m,t,f)});for(const k of['gem',...FOOD])todo.push(()=>food(k));
+function queue(){const a=race;if(!a)return;todo=[];for(let i=0;i<3;i++)todo.push(()=>breeze(a.c.m,i));for(let t=0;t<5;t++)for(let f=0;f<3;f++)todo.push(()=>{if(!t&&!f){for(const z of[1,.72])lumpPic(.78*z);catPic(3.3);catPic(1.9);puffPic(1);dripPic(Math.round(vw*.2*PX),Math.round(330*PX))}stone(a.c.m,t,f)});for(const k of['gem',...FOOD])todo.push(()=>food(k));
  for(const q of['up','down','hurt','boost','ghost','push'])for(let f=0;f<3;f++)for(const o of a.o.values())if(q!=='push'||o.l<0)todo.push(()=>sprite(o.bird,o.col,q,f));for(const k of ITEMS.slice(1))todo.push(()=>icon(k));for(let f=0;f<3;f++){todo.push(()=>blaze(f));for(const b of new Set([...a.o.values()].map(o=>o.bird)))todo.push(()=>sprite(b,10,'boost',f))}todo.push(()=>{const o=a.o.get(me.id);if(o)warmShows({bird:o.bird,col:o.col},{W,H,D,u,touch,ins,btn,n:a.o.size})});for(let i=1;i<7;i++)todo.push(()=>word('궁'+'!'.repeat(i),ULTH()));for(let i=1;i<6;i++)todo.push(()=>word(String(i),FIVEH()*S,{fill:i<4?RED:YEL}));todo.push(()=>theEnd());todo.reverse()}
 /* 처음 쓸 때 덜컥하지 않게 출발 전에 미리 그린다 */
 function positions(m){if(!race||race.end||m[0]!=='t')return;const now=clock(),d=Math.min(.3,Math.max(0,(now-m[1])/1000));race.order=m[2].map(q=>q[0]);{const s=m[2].map(q=>q[1]-(q[8]||0));race.place=new Map(m[2].map((q,i)=>[q[0],1+s.filter(v=>v>s[i]).length]))}race.r.alone=race.order.length<2;
@@ -2000,6 +2205,7 @@ const burst=(id,k)=>{const o=race.o.get(id);if(o&&race.fx.length<14)race.fx.push
 const DO={hit(a){SND.bump();a.t0.hit=now1();a.chain=0;burst(me.id,'bump');buzz(35)},crash(a){SND.bump();SND.boostOff();gust(false,true);a.t0.hit=now1();a.chain=0;burst(me.id,'bump');buzz(60)},block(){SND.shellBreak();burst(me.id,'shellBreak')},
  gem(){SND.gem()},snack(){SND.snack()},near(a){TAP.graze(a.chain);a.chain=Math.min(4,a.chain+1);a.pop=now1()},pass(a){a.chain=0},boost(a){SND.boostOn();gust(true);a.t0.boost=now1();a.nice=now1();a.word='나이스!'},phx(a){SND.phx();gust(true);a.t0.boost=now1();{const o=a.o.get(me.id);if(o)ultMine({bird:o.bird,col:o.col})}buzz(40)},cool(a){SND.boostOff();gust(false);a.t0.calm=now1()},calm(a){SND.boostOff();gust(false);a.t0.calm=now1()},
  ghost(){SND.ghost();gust(false,true)},live(){SND.revive();burst(me.id,'revive')},bitten(){SND.bite()},splat(a){got(a,1);SND.poopHit();buzz(35)},scare(a){got(a,4);SND.thud();buzz([0,60])},miss(){TAP.graze(0)},
+ boing(){SND.boing()},wash(a){SND.fries();burst(me.id,'fries')},gift(){SND.gem();SND.snack()},
  poop(){SND.poop();burst(me.id,'poop')},fries(){SND.fries();burst(me.id,'fries')},shell(){SND.shell();burst(me.id,'shell')},cat(){SND.cat()}};
 const got=(a,k)=>{const o=a.o.get(me.id);if(o)o.got={k,t:now1()}},now1=()=>performance.now()/1000,buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(x){}};
 function events(){const a=race;for(const e of a.r.ev)if(DO[e])DO[e](a);if(a.r.ev.length)a.hud=0;a.r.ev.length=0}
@@ -2057,7 +2263,7 @@ const at0=(x,y)=>btn.find(b=>x>b.x-2&&x<b.x+b.w+2&&y>b.y-3&&y<b.y+b.h+3);
 
 /* ---------- 빨라지는 느낌 ---------- */
 /* sp = 얼마나 빨라진 느낌인지(0~1), blow = 바람 줄의 세기. 빨라지는 구간은 1.6초 전부터 바람이 먼저 분다. 움직임을 줄여 달라는 기기에서는 새를 앞으로 내밀지 않는다 */
-const gentle=matchMedia('(prefers-reduced-motion:reduce)').matches,TINT=['#86c5ca','#dcb0a8','#a3b4d4','#afc596'],GL=[150,260,400];
+const gentle=matchMedia('(prefers-reduced-motion:reduce)').matches,TINT=['#86c5ca','#dcb0a8','#a3b4d4','#afc596','#cdb6dc','#a9c6c4','#d8c9a0','#c5c2ea'],GL=[150,260,400];
 function rush(a,n,dt,t){const r=a.r,m=a.c.m,go=r.ghost>0||r.slow>0||r.zap>0||t<0||a.end?0:r.boost>0||r.fast>0||r.phx>0?1:Math.max((a.hand?a.n%500>200:dashing())?.6:0,.8*rushAt(r.t,m)),pre=RUSH[m].some(([b])=>t>b-1.6&&t<b+.5)?.45:0;if(go>.1&&a.go<=.1)a.kick=n;a.go=go;
  a.sp+=(go-a.sp)*Math.min(1,dt*(go>a.sp?9:5));a.blow+=(Math.max(go,pre)-a.blow)*Math.min(1,dt*6);a.wind+=dt*(1500+1500*a.sp);/* 불사조처럼 아주 빠르면 내 새가 천천히 왼쪽으로 물러나 앞이 늘 1.5초 넘게 보인다 */const room=VW-MEX-R-1.5*r.v,to=room<0?room:gentle?0:Math.min(110*go,room);/* 용수철처럼. 갑자기 밀리거나 부딪힐 때 튀지 않게 */for(let q=Math.min(dt,.1);q>0;q-=.008){const h=Math.min(q,.008);a.ov=(a.ov||0)+((to-a.lead)*36-12*(a.ov||0))*h;a.lead+=a.ov*h}return a.lead}
 /* 하얀 바람 줄. 배경이 옅어서 맵 색으로 얇게 받쳐 준다. 옆으로만 흐르고 장애물과 새 뒤에 있다 */
@@ -2110,15 +2316,16 @@ function label(o,mine){const x=(o.x-race.cam.x)*S,y=(o.y+OY)*S,gh=o.st&ST.ghost,
  /* 이름표는 겹치면 숨긴다. 내 것이 먼저 */if(mine||!LAB.some(p=>q[0]<p[0]+p[2]&&p[0]<q[0]+q[2]&&q[1]<p[1]+p[3]&&p[1]<q[1]+q[3])){LAB.push(q);g.drawImage(p,(x-w/2)*D,Y*D)}
  const k=cl(o.hp/o.full,0,1);/* 남의 피는 닳았을 때만 작게 */if(gh||!mine&&k>.7)return;const bw=(mine?64:40)*S*D,bh=Math.max(4,(mine?8:6)*S)*D,X=x*D-bw/2,B=(y+50*S)*D,e=1.6*D;g.fillStyle=INK;g.beginPath();g.roundRect(X-e,B-e,bw+e*2,bh+e*2,bh*.6);g.fill();g.fillStyle='#fff';g.fillRect(X,B,bw,bh);if(mine){g.fillStyle='#f5b3a6';g.fillRect(X,B,bw*cl(race.lag/o.full,0,1),bh)}g.fillStyle=k>.35?'#3fae62':RED;g.fillRect(X,B,bw*k,bh)}
 let cutK='',cutT=null,cutB=null;
-function draw(dt){const a=race,r=a.r,n=now1(),t=(clock()-a.at)/1000,m=MAPS[a.c.m],cam=a.cam;cam.x=Math.round(((a.o.get(me.id)||r).x-MX-rush(a,n,dt,t))*PX)/PX;const cx=cam.x,x1=cx+vw,c=a.c.upto(x1+1200);BF=Math.floor(n*6)%3;LW=LINE;
+function draw(dt){const a=race,r=a.r,n=now1(),t=(clock()-a.at)/1000,m=MAPS[a.c.m],cam=a.cam;cam.x=Math.round(((a.o.get(me.id)||r).x-MX-rush(a,n,dt,t))*PX)/PX;const cx=cam.x,x1=cx+vw,c=a.c.upto(x1+1200);BF=Math.floor(n*6)%3;LW=LINE;T=n;
  g.setTransform(1,0,0,1,0,0);if(OY>0){const h=Math.ceil(OY*PX)+2;g.fillStyle=TOPC[m.id];g.fillRect(0,0,cv.width,h);g.fillStyle=LOWC[m.id];g.fillRect(0,cv.height-h,cv.width,h);g.save();g.beginPath();g.rect(0,OY*PX,cv.width,900*PX);g.clip()}
  g.setTransform(PX,0,0,PX,0,OY*PX);m.back(cx,vw,900);const world=()=>g.setTransform(PX,0,0,PX,-cx*PX,Math.round(OY*PX));
  const on=[...a.o.values()].filter(o=>o.x>cx-160&&o.x<x1+160);gusts(a);fives(a,t,n,dt);bubbles(on.filter(o=>o.x>cx&&o.x<x1));world();
  let i0=a.i0||0;while(c.ob[i0]&&c.ob[i0].x<cx-150)i0++;a.i0=i0;
- const obs=over=>{g.setTransform(1,0,0,1,0,0);for(let i=i0;c.ob[i]&&c.ob[i].x<x1+150;i++){const o=c.ob[i];if(!!m.things[o.t].over!==over)continue;g.drawImage(stone(c.m,o.t,(BF+i)%3),(o.x-cx-140)*PX,(o.y-196+OY)*PX)}world()};
+ const obs=over=>{g.setTransform(1,0,0,1,0,0);for(let i=i0;c.ob[i]&&c.ob[i].x<x1+150;i++){const o=c.ob[i];if(!!m.things[o.t].over!==over)continue;if(o.t===5){/* 세탁기: 길어서 바로 그린다 */world();at(o.x,o.y,0,1,1,()=>m.things[5].draw());g.setTransform(1,0,0,1,0,0);continue}g.drawImage(stone(c.m,o.t,(BF+i)%3),(o.x-cx-140)*PX,(o.y-196+OY)*PX)}world()};
  obs(false);const i=Math.max(0,Math.floor((cx-900-X0)/GAP)),j=Math.ceil((x1+900-X0)/GAP)+1,k=[a.seed,i,j].join();if(k!==cutK){cutK=k;cutT=c.T.p.slice(i,j);cutB=c.B.p.slice(i,j)}m.rock(cutT,cutB);world();obs(true);
  /* 먹을 것: 둥둥 뜨고 가끔 반짝 */g.setTransform(1,0,0,1,0,0);
- for(const[L,got,key]of[[c.gem,r.ate,'g'],[c.food,r.snk,'s']]){let q=a[key]||0;while(L[q]&&L[q].x<cx-60)q++;a[key]=q;for(;L[q]&&L[q].x<x1+60;q++){const e=L[q];if(got.has(e.i))continue;const x=(e.x-cx)*PX,y=(e.y+OY+5*Math.sin(n*3+q*1.7))*PX;put(food(key==='g'?'gem':FOOD[e.k]),x,y);const w=(n*.8+q*.37)%1;if(w<.4){const s=8*Math.sin(w/.4*Math.PI)*PX,X=x+(q%3-1)*8*PX,Y=y-(q%2?9:-6)*PX,v=s*.22;g.fillStyle='#fff';g.beginPath();g.moveTo(X,Y-s);g.quadraticCurveTo(X+v,Y-v,X+s,Y);g.quadraticCurveTo(X+v,Y+v,X,Y+s);g.quadraticCurveTo(X-v,Y+v,X-s,Y);g.quadraticCurveTo(X-v,Y-v,X,Y-s);g.fill()}}}
+ for(const[L,got,key]of[[c.gem,r.ate,'g'],[c.food,r.snk,'s']]){let q=a[key]||0;while(L[q]&&L[q].x<cx-60)q++;a[key]=q;for(;L[q]&&L[q].x<x1+60;q++){const e=L[q];if(got.has(e.i))continue;const x=(e.x-cx)*PX,y=(e.y+OY+5*Math.sin(n*3+q*1.7))*PX;put(e.gift?giftPic():food(key==='g'?'gem':FOOD[e.k]),x,y);const w=(n*.8+q*.37)%1;if(w<.4){const s=8*Math.sin(w/.4*Math.PI)*PX,X=x+(q%3-1)*8*PX,Y=y-(q%2?9:-6)*PX,v=s*.22;g.fillStyle='#fff';g.beginPath();g.moveTo(X,Y-s);g.quadraticCurveTo(X+v,Y-v,X+s,Y);g.quadraticCurveTo(X+v,Y+v,X,Y+s);g.quadraticCurveTo(X-v,Y+v,X-s,Y);g.quadraticCurveTo(X-v,Y-v,X,Y-s);g.fill()}}}
+ world();if(c.land.dark)night(a,cx,x1,n,dt);
  const mine=a.o.get(me.id);if(mine)wake(a,mine,n);world();/* 내 새와 겹친 새는 조금 비쳐 보인다. 유령(회색)과 헷갈리지 않게 60%까지만 */for(const o of on)if(o!==mine)bird(o,n,dt,Math.hypot(o.x-r.x,o.y-r.y)<84?.6:1);for(const o of on)if(o!==mine)impact(o,n,0,Math.hypot(o.x-r.x,o.y-r.y)<150?.5:1);if(mine){bird(mine,n,dt,1);impact(mine,n,1,1);drips(mine,n)}jolt(mine,n);
  for(const f of a.fx){const o=a.o.get(f.id);if(!o||o.x<cx-200||o.x>x1+200)continue;const p=(n-f.t)/FXINFO[f.k].sec,fixed=FXINFO[f.k].on==='point';at(fixed?f.x+R:o.x,fixed?f.y:o.y,0,.8,.8,()=>FX[f.k](p))}
  /* 날아오는 것: 한 높이로, 앞선 새가 던지면 앞에서, 뒤처진 새가 던지면 뒤에서 온다. 내게 오는 것만 빨간 점선과 ! */const now=clock();for(const w of a.warn){const p=1-(w.at-now)/((w.back?RULE.back:RULE.warn)*1000),d=w.back?-1:1,o=a.o.get(w.to[0]);if(p<0||!o||o.x>x1+200||o.x<cx-200)continue;const sx=o.x+(1-p)*(w.back?-420:1150),sy=shotY(c,sx,w.off),me1=o===mine&&p<1;
@@ -2135,7 +2342,9 @@ const theEnd=()=>scrawl('끝!',Math.min(H*.42,340)*D,{kind:'big',fill:RED});
 /* 내가 던진 것이 화면 밖에서 닿을 때: 왼쪽 끝 작은 동그라미에 1.5초. 화면 안이면 안 띄운다. 내 새는 늘 이 동그라미보다 오른쪽에 있다 */
 function peeks(a,n){const now=clock();a.peeks=a.peeks.filter(p=>{const o=a.o.get(p.id);if(!o||now>p.at+1200)return false;if(p.on===undefined&&now>p.at-300)p.on=o.x<a.cam.x-20||o.x>a.cam.x+vw+20;return true});/* 화면 안에서 맞아도 작은 화면에 나온다 */
  /* 맞은 뒤 얼마나 더 벌어졌는지 */const w=a.won,o=w&&a.o.get(w.id);if(o&&n-w.t<1.6)hitMetres((a.r.x-o.x-w.gap)/M)}
-const TOPC={sea:'#a57057',alley:'#a197a8',snow:'#8b97aa',fruit:'#b28a61'},LOWC={sea:'#a57057',alley:'#b56f5c',snow:'#8b97aa',fruit:'#b28a61'};
+/* 다락방: 내 앞이 1.2초어치만 보인다. 빠를수록 멀리 보여서 피할 시간은 늘 같다. 새들은 어둠 위에 그린다 */
+function night(a,cx,x1,n,dt){const w=Math.max(600,a.r.v*1.2+60);a.see=a.see===undefined?w:w>a.see?w:a.see+(w-a.see)*Math.min(1,dt*3);const x=a.r.x+a.see;for(const[d,al]of[[0,.5],[95,.86]]){const X=x+d;if(X>x1+60)continue;g.beginPath();g.moveTo(x1+80,-20);g.lineTo(X,-20);for(let y=0;y<9;y++){const q=X+(y&1?26:-10)+8*Math.sin(n*1.4+y*2);g.quadraticCurveTo(q-44,y*104+32,X+(y&1?-6:14),y*104+84)}g.lineTo(X,930);g.lineTo(x1+80,930);g.closePath();g.globalAlpha=al;g.fillStyle='#3a3660';g.fill()}g.globalAlpha=1}
+const TOPC={sea:'#a57057',alley:'#a197a8',snow:'#8b97aa',fruit:'#b28a61',rice:'#dba09c',xmas:'#668a72',laundry:'#dc97a0',attic:'#cdb999'},LOWC={sea:'#a57057',alley:'#b56f5c',snow:'#8b97aa',fruit:'#b28a61',rice:'#c4857f',xmas:'#8d463f',laundry:'#8fc4b3',attic:'#cdb999'};
 /* 부딪히는 칸 보기 (?box) */
 function boxes(a,on){g.save();g.globalAlpha=.5;g.fillStyle=g.strokeStyle='#ff00c8';for(const o of on){g.beginPath();g.arc(o.x,o.y,R,0,7);g.fill()}g.lineCap='round';for(const o of a.c.ob)if(Math.abs(o.x-a.cam.x-vw/2)<vw)for(const[x,y,p,q,r]of o.box){g.lineWidth=r*2;g.beginPath();g.moveTo(o.x+x,o.y+y);g.lineTo(o.x+p+.01,o.y+q);g.stroke()}g.lineWidth=3;for(const e of['top','bot']){g.beginPath();for(let x=a.cam.x;x<a.cam.x+vw;x+=4)g.lineTo(x,a.c[e](x));g.stroke()}
  /* 새 동그라미가 이 안에 닿으면 먹힌다 */for(const L of[a.c.gem,a.c.food])for(const q of L)if(Math.abs(q.x-a.cam.x-vw/2)<vw){g.beginPath();g.arc(q.x,q.y,PICK-R,0,7);g.stroke()}g.restore()}
