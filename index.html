@@ -994,7 +994,8 @@ const feel=l=>{const w=cl(l/2,-1,1),o={};for(const k in FEEL)if(Array.isArray(FE
 
 /* 아이템 1 새똥 2 감자튀김 3 알껍데기 4 뚱냥이. 나오는 비율은 몇 등이든 누구나 똑같다. 알껍데기는 칸에 하나까지만(쌓여서 네 칸을 막지 않게) */
 const ITEMS=['','poop','fries','shell','cat'],LUCK=[0,34,30,16,20];
-const lucky=(r,alone,held)=>{const w=[1,2,3,4].map(k=>alone&&(k===1||k===4)||held&&k===3?0:LUCK[k]);let u=r*(w[0]+w[1]+w[2]+w[3]);for(let k=0;k<4;k++)if((u-=w[k])<0)return k+1;return 2};
+/* 칸 번호가 곧 아이템이다. 이미 든 것은 다시 안 나온다. 넣을 것이 없으면 0 */
+const lucky=(r,alone,slot)=>{const w=[1,2,3,4].map(k=>slot[k-1]||alone&&(k===1||k===4)?0:LUCK[k]);let u=r*(w[0]+w[1]+w[2]+w[3]);for(let k=0;k<4;k++)if(w[k]&&(u-=w[k])<0)return k+1;return 0};
 const pack=s=>s.reduce((a,k,i)=>a+k*5**i,0),unpack=n=>[0,1,2,3].map(i=>Math.floor(n/5**i)%5);
 
 /* 보통 손이 한 판의 4분의 3(90초)쯤에 가장 어려운 길에 닿는다 */
@@ -1101,7 +1102,7 @@ class Racer{
   for(let i=this.oi;ob[i]&&ob[i].x-ob[i].hw-R-30<this.x;i++){const o=ob[i],was=this.min.get(i);if(was===-1||this.ghost>0)continue;const d=dist(o,this.x,this.y);
    if(d<R){this.min.set(i,-1);if(this.grace<=0)this.hurt()}else this.min.set(i,was===undefined?d:Math.min(was,d))}
   const gm=c.gem,fd=c.food;while(gm[this.gi]&&gm[this.gi].x<this.x-PICK)this.gi++;while(fd[this.fi]&&fd[this.fi].x<this.x-PICK)this.fi++;if(this.ghost>0)return;
-  const q=gm[this.gi],e=this.slot.indexOf(0);/* 네 칸이 다 차면 보석은 지나간다 */if(q&&e>=0&&Math.hypot(q.x-this.x,q.y-this.y)<PICK){this.gi++;this.ate.add(q.i);this.slot[e]=lucky(this.r(),this.alone,this.slot.includes(3));this.ev.push('gem')}
+  const q=gm[this.gi];/* 보석은 늘 먹힌다. 칸이 다 찼으면 게이지가 찬다 */if(q&&Math.hypot(q.x-this.x,q.y-this.y)<PICK){this.gi++;this.ate.add(q.i);const k=lucky(this.r(),this.alone,this.slot);if(k)this.slot[k-1]=k;else if(this.boost<=0)this.g=Math.min(99,this.g+8);this.ev.push('gem')}
   const s=fd[this.fi];if(s&&Math.hypot(s.x-this.x,s.y-this.y)<PICK){this.fi++;this.snk.add(s.i);this.hp=Math.min(this.full,this.hp+Q.snack);this.ev.push('snack')}}
 }
 
@@ -1112,7 +1113,7 @@ class Pilot{
  path(x){const w=this.r.c.way,e=this.side;while(w[this.w+1]&&w[this.w+1].x<x)this.w++;let i=this.w;while(i>0&&w[i].x>x)i--;const a=w[i],b=w[i+1]||a,u=b.x===a.x?0:cl((x-a.x)/(b.x-a.x),0,1);if(!e)return mix(a.y,b.y,u);
   const Y=p=>(p.z!==undefined&&(p.z>p.y)===(e>0)?p.z:p.y)+e*.6*p.w,[lo,hi]=lane(this.r.c,x);return cl(mix(Y(a),Y(b),u),Math.min(lo+14,hi),Math.max(hi-14,lo))}
  /* 욕심 있는 손은 빈 칸이 있으면 보석에 닿을 만큼만 다가간다. 장애물 옆에서는 참는다 */
- aim(x){const r=this.r,y=this.path(x),q=this.greed&&r.c.gem[r.gi];if(!q||!r.slot.includes(0))return y;const d=Math.abs(q.x-x);if(d>420)return y;for(let i=r.oi;i<r.oi+4;i++){const o=r.c.ob[i];if(o&&Math.abs(o.x-x)<o.hw+70)return y}return mix(cl(y,q.y-45,q.y+45),y,sm(d/420))}
+ aim(x){const r=this.r,y=this.path(x),q=this.greed&&r.c.gem[r.gi];if(!q)return y;const d=Math.abs(q.x-x);if(d>420)return y;for(let i=r.oi;i<r.oi+4;i++){const o=r.c.ob[i];if(o&&Math.abs(o.x-x)<o.hw+70)return y}return mix(cl(y,q.y-45,q.y+45),y,sm(d/420))}
  step(){const r=this.r;if(this.k++%4===0){const s={up:r.up,vy:r.vy,since:r.since};let y=r.y;for(const u of this.q)y+=r.air(s,u);
    const x=r.x+r.v*this.n*STEP,e=this.wob*Math.sin(r.t*1.3+this.s)+this.wob*.6*Math.sin(r.t*2.9+this.s*2),a=this.aim(x)+e,b=this.aim(x+r.v*.12)+e;this.now=s.vy>(b-a)/.12+(b-y)*5}
   this.q.push(this.now);return this.q.shift()}
